@@ -326,11 +326,11 @@
             
             <li class="nav-item" data-level="1"><a href="#analysis" class="nav-link">analysis</a>
               <ul class="nav flex-column">
-            <li class="nav-item" data-level="2"><a href="#dbmeter" class="nav-link">dbmeter</a>
+            <li class="nav-item" data-level="2"><a href="#fft" class="nav-link">FFT</a>
               <ul class="nav flex-column">
               </ul>
             </li>
-            <li class="nav-item" data-level="2"><a href="#fft" class="nav-link">FFT</a>
+            <li class="nav-item" data-level="2"><a href="#dbmeter" class="nav-link">dbmeter</a>
               <ul class="nav flex-column">
               </ul>
             </li>
@@ -354,9 +354,52 @@
             <div class="col-md-9 main-container" role="main">
 
 <h1 id="analysis">analysis</h1>
-<h2 id="dbmeter">dbmeter</h2>
+<h2 id="fft">FFT</h2>
 <!-- faust-run -->
 <div class="faust-run"><img src="exfaust0/exfaust0.svg" class="mx-auto d-block">
+<faust-editor><!--
+
+// Radix 2 FFT, decimation in time, real and imag parts interleaved
+
+declare name    "FFT";
+// Faust Fourier Transform :-)
+declare author  "JOS";
+declare license "STK-4.3";
+
+import("stdfaust.lib");
+
+N = 32;
+// FFT size (power of 2)
+// Number of frequency bins (including dc and SR/2) is N/2+1
+
+No2 = N>>1;
+signal = amp*cosine
+    with {
+        cosine = select2(k==0,
+            select2(k==No2,
+                2.0*os.oscrc(f(k)),
+                // 2x since negative-frequencies not displayed
+                1-1':+~*(-1)// Alternating sequence: 1, -1, 1, -1
+            ),
+            1.0);
+        // make sure phase is zero (freq jumps around)
+        f(k) = float(k)*ma.SR/float(N);
+        // only test FFT bin frequencies
+        k = hslider("[2] FFT Bin Number", N/4, 0, No2, 0.001):int<:_, dpy:attach;
+        dpy = hbargraph("[3] Measured FFT Bin Number", 0, No2);
+        amp = hslider("[4] Amplitude", 0.1, 0, 1, 0.001);
+    };
+
+process = signal:dm.fft_spectral_level_demo(N)<:_, _;
+
+--></faust-editor>
+<br>
+</div>
+<!-- /faust-run -->
+
+<h2 id="dbmeter">dbmeter</h2>
+<!-- faust-run -->
+<div class="faust-run"><img src="exfaust1/exfaust1.svg" class="mx-auto d-block">
 <faust-editor><!--
 
 declare name        "dbmeter";
@@ -371,50 +414,13 @@ declare copyright   "(c)GRAME 2006";
 
 import("stdfaust.lib");
 
-process = hgroup("8 channels dB meter", par(i,8, vgroup("%i", vmeter(i) : null)))
-with {
-    null(x) = attach(0,x);
-    envelop = abs : max(ba.db2linear(-70)) : ba.linear2db : min(10)  : max ~ -(80.0/ma.SR);
-    vmeter(i, x) = attach(x, envelop(x) : vbargraph("chan %i[unit:dB]", -70, 10));
-    hmeter(i, x) = attach(x, envelop(x) : hbargraph("chan %i[unit:dB]", -70, 10));
-};
-
---></faust-editor>
-<br>
-</div>
-<!-- /faust-run -->
-
-<h2 id="fft">FFT</h2>
-<!-- faust-run -->
-<div class="faust-run"><img src="exfaust1/exfaust1.svg" class="mx-auto d-block">
-<faust-editor><!--
-
-// Radix 2 FFT, decimation in time, real and imag parts interleaved
-
-declare name    "FFT"; // Faust Fourier Transform :-)
-declare author  "JOS";
-declare license "STK-4.3";
-
-import("stdfaust.lib");
-
-N=32; // FFT size (power of 2)
-// Number of frequency bins (including dc and SR/2) is N/2+1
-
-No2 = N>>1;
-signal = amp * cosine with {
-  cosine = select2(k==0,
-         select2(k==No2,
-            2.0*os.oscrc(f(k)), // 2x since negative-frequencies not displayed
-            1-1':+~*(-1) // Alternating sequence: 1, -1, 1, -1
-            ),
-           1.0); // make sure phase is zero (freq jumps around)
-  f(k) = float(k) * ma.SR / float(N); // only test FFT bin frequencies
-  k = hslider("[2] FFT Bin Number",N/4,0,No2,0.001) : int <: _,dpy : attach;
-  dpy = hbargraph("[3] Measured FFT Bin Number",0,No2);
-  amp = hslider("[4] Amplitude",0.1,0,1,0.001);
-};
-
-process = signal : dm.fft_spectral_level_demo(N) <: _,_;
+process = hgroup("8 channels dB meter", par(i, 8, vgroup("%i", vmeter(i):null)))
+    with {
+        null(x) = attach(0, x);
+        envelop = abs:max(ba.db2linear(-70)):ba.linear2db:min(10):max~-(80.0/ma.SR);
+        vmeter(i, x) = attach(x, envelop(x):vbargraph("chan %i[unit:dB]", -70, 10));
+        hmeter(i, x) = attach(x, envelop(x):hbargraph("chan %i[unit:dB]", -70, 10));
+    };
 
 --></faust-editor>
 <br>
@@ -451,20 +457,16 @@ declare name "spectralTiltLab";
 
 import("stdfaust.lib");
 
-N = 10; // Number of pole-zero pairs to use
+N = 10;
+// Number of pole-zero pairs to use
 
-process = sig(dm.sawtooth_demo) 
-     : stg(ba.bypass1(bp,dm.spectral_tilt_demo(N)))
-    <: sag(dm.spectral_level_demo) 
-with {
-    bp = stg(checkbox("[0] Bypass Spectral Tilt"));
-    stg(x) = vgroup(
-     "[1] Spectral Tilt Filter [tooltip: See Faust's filters.lib for spectral_tilt_demo]",x);
-    sig(x) = vgroup(
-     "[2] Test Signal [tooltip: See Faust's oscillator.lib for sawtooth_demo]",x);
-    sag(x) = vgroup(
-     "[4] Spectrum Analyzer [tooltip: See Faust's filters.lib for spectral_level_demo]",x);
-};
+process = sig(dm.sawtooth_demo):stg(ba.bypass1(bp, dm.spectral_tilt_demo(N)))<:sag(dm.spectral_level_demo)
+    with {
+        bp = stg(checkbox("[0] Bypass Spectral Tilt"));
+        stg(x) = vgroup("[1] Spectral Tilt Filter [tooltip: See Faust's filters.lib for spectral_tilt_demo]", x);
+        sig(x) = vgroup("[2] Test Signal [tooltip: See Faust's oscillator.lib for sawtooth_demo]", x);
+        sag(x) = vgroup("[4] Spectrum Analyzer [tooltip: See Faust's filters.lib for spectral_level_demo]", x);
+    };
 
 --></faust-editor>
 <br>
@@ -489,11 +491,11 @@ declare copyright   "(c)GRAME 2006";
 import("stdfaust.lib");
 
 process = hmeter(0), hmeter(1)
-with {
-    vmeter(i, x) = attach(x, envelop(x) : vbargraph("chan %i[2][unit:dB]", -70, +5));
-    hmeter(i, x) = attach(x, envelop(x) : hbargraph("chan %i[2][unit:dB]", -70, +5));
-    envelop = abs : max ~ -(1.0/ma.SR) : max(ba.db2linear(-70)) : ba.linear2db;
-};
+    with {
+        vmeter(i, x) = attach(x, envelop(x):vbargraph("chan %i[2][unit:dB]", -70, +5));
+        hmeter(i, x) = attach(x, envelop(x):hbargraph("chan %i[2][unit:dB]", -70, +5));
+        envelop = abs:max~-(1.0/ma.SR):max(ba.db2linear(-70)):ba.linear2db;
+    };
 
 --></faust-editor>
 <br>

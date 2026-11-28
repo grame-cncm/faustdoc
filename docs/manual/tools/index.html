@@ -806,6 +806,7 @@ Compiles Faust programs to CoreAudio and QT
 Options:
    -httpd : activates HTTP control
    -osc : activates OSC control
+   -remote : activates remote control by phones (faustwasm's remote control, through faust-remote-server -host-port)
    -midi : activates MIDI control
    -qrcode : activates QR code generation
    -soundfile : when compiling a DSP using the 'soundfile' primitive, add required resources
@@ -820,6 +821,8 @@ Options:
    -me : to catch math computation exceptions (floating point exceptions and integer div-by-zero or overflow)
    -debug : to print all the build steps
    -nodeploy : skip self-contained application generation (using 'macdeployqt')
+   -arch auto|arm64|x86_64|universal : selects the macOS application architecture (auto builds for the current machine; the others need a Qt built for them)
+   -universal : alias for '-arch universal'
    -I include-path : add an include-directory to the generated Qt project for finding ffunction headers and such
    Faust options : any option (e.g. -vec -vs 8...). See the Faust compiler documentation.
 </pre>
@@ -1076,6 +1079,7 @@ Compiles Faust programs to CLI and JACK
 Options:
    -httpd : activates HTTP control
    -osc : activates OSC control
+   -remote : activates remote control by phones (faustwasm's remote control, through faust-remote-server -host-port)
    -midi : activates MIDI control
    -soundfile : when compiling a DSP using the 'soundfile' primitive, add required resources
    -nvoices &lt;num> : produces a polyphonic DSP with &lt;num> voices, ready to be used with MIDI events
@@ -1113,6 +1117,7 @@ Compiles Faust programs to JACK and QT
 Options:
    -httpd : activates HTTP control
    -osc : activates OSC control
+   -remote : activates remote control by phones (faustwasm's remote control, through faust-remote-server -host-port)
    -midi : activates MIDI control
    -soundfile : when compiling a DSP using the 'soundfile' primitive, add required resources
    -qrcode : activates QR code generation
@@ -1155,6 +1160,7 @@ Options:
    -jsynth : to use JUCE polyphonic Synthesizer instead of Faust polyphonic code
    -llvm : to use the LLVM compilation chain (OSX and Linux for now)
    -magic : to generate a project using the PluginGuiMagic GUI builder
+   -presets &lt;file.json> : to expose the presets of a JSON file { "name": { "control": value, ... }, ... } as host programs (plugins only)
    Faust options : any option (e.g. -vec -vs 8...). See the Faust compiler documentation.
 </pre>
 
@@ -1192,6 +1198,7 @@ Options:
    -keep : retain the build directory.
    -nometa : ignore metadata (author information etc.) from the Faust source
    -nomidicc : plugin doesn't process MIDI control data.
+   -nomidisync : plugin doesn't follow MIDI start, stop and clock, nor the host transport, for midi:start, midi:stop and midi:clock controls.
    -notuning : disable the tuning control (instruments only).
    -novoicectrls : no extra polyphony/tuning controls on GUI (instruments only)
    -nvoices N : number of synth voices (instruments only; arg must be an integer)
@@ -1255,9 +1262,11 @@ Options:
    -effect &lt;effect.dsp> : generates a polyphonic DSP connected to a global output effect, ready to be used with MIDI or OSC
    -mc : to activate multi-channels model
    -native : to compile for the native CPU (otherwise the 'generic' mode is used by default)
-   -universal : to generate a universal (arm/intel) external
+   -arch auto|arm64|x86_64|universal : selects the macOS external architecture (auto keeps the historical behavior)
+   -universal : alias for '-arch universal'
    -nopatch : to deactivate patch generation
-   -nopost : to disable Faust messages to Max console
+   -nosrc : to omit the original DSP, expanded DSP, generated C++ and JSON description from the external
+   -nopost : to disable informational Faust messages in the Max console
    Faust options : any option (e.g. -vec -vs 8...). See the Faust compiler documentation.
 </pre>
 
@@ -1485,6 +1494,8 @@ Options:
    -compile : to trigger C++ compilation at load time
    -test : to generate special 'RB_XX' prefix for parameters (for testing)
    -sp : to generate codebox subpatcher as a file.rnbopat file
+   -mc : to connect the rnbo~ object with MC (multichannel) audio inputs/outputs
+   -abstr : to generate a GUI-less abstraction with audio and control inlets, and audio outlets
    -cpp_path &lt;path> : to set C++ export folder
    -cpp_filename &lt;filename> : to set C++ export filename
    Faust options : any option (e.g. -vec -vs 8...). See the Faust compiler documentation.
