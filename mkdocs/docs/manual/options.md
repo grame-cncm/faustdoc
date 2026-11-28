@@ -1,5 +1,5 @@
 # Faust Compiler Options
-## FAUST compiler version 2.88.0
+## FAUST compiler version 2.95.5
 ~~~faust-options
 usage : faust [options] file1 [file2 ...].
         where options represent zero or more compiler options 
@@ -86,7 +86,6 @@ usage : faust [options] file1 [file2 ...].
   -rui        --range-ui                  whether to generate code to constraint vslider/hslider/nentry values in [min..max] range.
   -eta        --eta-normalization         normalization loop with the eta harvest: definitions no longer recursive replace their projections (one pass by default).
   -etai <n>   --eta-iterations <n>        iteration budget of the eta normalization loop (implies -eta; the loop may stop earlier).
-  -co         --canonical-order           order the terms of normalized sums and products by value (history-independent) instead of the default serial order.
   -fui        --freeze-ui                 whether to freeze vslider/hslider/nentry to a given value (init value by default).
   -inj <f>    --inject <f>                inject source file <f> into architecture file instead of compiling a dsp file.
   -scal       --scalar                    generate non-vectorized code (default).
@@ -119,6 +118,7 @@ usage : faust [options] file1 [file2 ...].
 ~~~faust-options
   -ps        --postscript                 print block-diagram to a postscript file.
   -svg       --svg                        print block-diagram to a svg file.
+                                          the files go into the <name>-svg/ directory beside the .dsp source (or in the -O directory).
   -sd        --simplify-diagrams          try to further simplify diagrams before drawing.
   -drf       --draw-route-frame           draw route frames instead of simple cables.
   -f <n>     --fold <n>                   threshold to activate folding mode during block-diagram generation (default 25 elements).
@@ -127,6 +127,10 @@ usage : faust [options] file1 [file2 ...].
   -sn        --simple-names               use simple names (without arguments) during block-diagram generation.
   -blur      --shadow-blur                add a shadow blur to SVG boxes.
   -sc        --scaled-svg                 automatic scalable SVG.
+  -sst <n>   --svg-step <n>               print block-diagram to svg files you can step through, sample by sample, in a web browser: each wire shows its value for samples 0 to n-1, computed at 44100 Hz with the controls at their default values unless -ssc changes them; a folded diagram used at several places holds the values of each use (implies -svg).
+  -ssi <expr> --svg-step-input <expr>      Faust expression (0 inputs, 1 or as many outputs as process has inputs) giving the test signal fed to process with -sst, evaluated with the definitions of the program (default "1-1'", an impulse).
+  -ssc <c>   --svg-step-control <c>       with -sst, set a control (button, checkbox, slider, nentry, by its label) to a value from a sample on: <c> is label=value or label=value@n (default n = 0), repeatable.
+  -sso <s>   --svg-step-offset <s>        with -sst, show samples s to s+n-1 instead of 0 to n-1 (default 0); the first s samples are computed too, so a large offset can reach the -t timeout.
 ~~~
 ## Math doc options:
 ---------------------------------------
@@ -169,6 +173,7 @@ usage : faust [options] file1 [file2 ...].
   FAUST_DEBUG      = FAUST_LLVM2          print LLVM IR after optimisation.
   FAUST_DEBUG      = FIR_PRINTER          print FIR after generation.
   FAUST_DEBUG      = FAUST_LLVM_NO_FM     deactivate fast-math optimisation in LLVM IR.
+  FAUST_LLVM_RELOAD = 1                   reload the LLVM module from its bitcode before the JIT.
   FAUST_OPT        = FAUST_SIG_NO_NORM    deactivate signal normalisation.
 ~~~
 ## Example:
