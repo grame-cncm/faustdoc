@@ -1,0 +1,97 @@
+# Faust Documentation
+
+> Documentation of Faust (Functional Audio Stream), a functional programming language for real-time audio signal processing and synthesis: the manual (syntax, compiler, architectures, embedding), tutorials, workshops and the examples of the Faust distribution.
+
+Each page is available in Markdown at the address listed below, with the Faust
+examples as ```faust code blocks; `llms-full.txt` holds the manual, the
+tutorials and the examples in one file. Start with the Quick Start, then the
+Faust Syntax page; the "Using LLMs" page gives advice for LLM-assisted Faust
+programming.
+
+Related `llms.txt` files:
+
+- Faust libraries (reference of every function of `stdfaust.lib`, with the
+  `fi.`, `os.`, `de.`, `re.`... environments): https://faustlibraries.grame.fr/llms.txt
+- Faust project (downloads, community, projects that use Faust):
+  https://faust.grame.fr/llms.txt
+
+Programs can be compiled and run without installing anything in the Faust
+Web IDE (https://faustide.grame.fr). Compiler source:
+https://github.com/grame-cncm/faust.
+
+## Home
+
+- [Home](https://faustdoc.grame.fr/index.md): This website centralizes all the documentation of the Faust programming language.
+
+## Manual
+
+- [Introduction](https://faustdoc.grame.fr/manual/introduction/index.md): Faust (Functional Audio Stream) is a functional programming language for sound synthesis and audio processing with a strong focus on the design of synthesizers, musical...
+- [Overview of the Faust Universe](https://faustdoc.grame.fr/manual/overview/index.md): While in its most primitive form, Faust is distributed as a command-line compiler, a wide range of tools have been developed around it in the course of the past few years.
+- [Quick Start](https://faustdoc.grame.fr/manual/quick-start/index.md): The goal of this section is to teach you how to use the basic elements of the Faust programming language in approximately two hours!
+- [Faust Syntax](https://faustdoc.grame.fr/manual/syntax/index.md): A Faust program is essentially a list of statements.
+- [Error Messages](https://faustdoc.grame.fr/manual/errors/index.md): Error messages are typically displayed in the form of compiler errors.
+- [Using the Compiler](https://faustdoc.grame.fr/manual/compiler/index.md): While the Faust compiler is available in different forms (e.g., Embedded Compiler, etc.), its most common one is the command-line version, which can be invoked using the faust...
+- [Compiler Options](https://faustdoc.grame.fr/manual/options/index.md): every option of the faust command-line compiler, by category
+- [faust2[...] Tools](https://faustdoc.grame.fr/manual/tools/index.md): While in its most primitive form Faust is distributed as a command-line compiler, a wide range of tools has been developed around it in the course of the past few years.
+- [Architecture Files](https://faustdoc.grame.fr/manual/architectures/index.md): A Faust program describes a signal processor, a pure DSP computation that maps input signals to output signals.
+- [Embedding the Compiler](https://faustdoc.grame.fr/manual/embedding/index.md): The Faust compiler uses an intermediate FIR representation (Faust Imperative Representation), which can be translated to several output languages.
+- [Optimizing the Code](https://faustdoc.grame.fr/manual/optimizing/index.md): Faust is a domain-specific language helping the programmer write very high-level and concise DSP code, while letting the compiler do the hard work of producing the best and most...
+- [Debugging the Code](https://faustdoc.grame.fr/manual/debugging/index.md): The FIR (Faust Imperative Representation) backend can possibly be used to look at a textual version of the intermediate imperative language.
+- [Deploying on the Web](https://faustdoc.grame.fr/manual/deploying/index.md): Using developments done for the Web (WebAssembly backends and libfaust library compiled in WebAssembly with Emscripten), statically and dynamically Faust generated WebAudio nodes...
+- [Remote Compilation](https://faustdoc.grame.fr/manual/remote/index.md): Compiling a same Faust DSP program on different platforms and targets (applications and plugins) can be a tedious task when SDKs have to be installed and configurated, or when the...
+- [Mathematical Documentation](https://faustdoc.grame.fr/manual/mathdoc/index.md): The Faust compiler provides a mechanism to produce a self-describing documentation of the mathematical semantic of a Faust program, essentially as a pdf file.
+- [OSC Support](https://faustdoc.grame.fr/manual/osc/index.md): Most Faust architectures provide Open Sound Control (OSC) support (the implementation is based internally on the oscpack library by Ross Bencina).
+- [HTTP Support](https://faustdoc.grame.fr/manual/http/index.md): Similarly to OSC, several Faust architectures also provide HTTP support.
+- [MIDI Support](https://faustdoc.grame.fr/manual/midi/index.md): Similarly to OSC, several Faust architectures also provide MIDI support.
+- [Soundfiles Support](https://faustdoc.grame.fr/manual/soundfiles/index.md): Sound files can be used with the soundfile language primitive.
+- [Using LLMs](https://faustdoc.grame.fr/manual/llm/index.md): how to use LLMs and coding agents to write, check and debug Faust programs
+- [Community](https://faustdoc.grame.fr/manual/community/index.md): Here is a list of additional material contributed by the community of Faust developers or users.
+- [Frequently Asked Questions](https://faustdoc.grame.fr/manual/faq/index.md): The Signal Processor Semantics section explains what a Faust program describes.
+
+## Examples
+
+- [All examples](https://faustdoc.grame.fr/examples): index of all the examples
+- [ambisonics](https://faustdoc.grame.fr/examples/ambisonics/index.md): 2 sections: fourSourcesToOcto, oneSourceToStereo
+- [analysis](https://faustdoc.grame.fr/examples/analysis/index.md): 5 sections: FFT, dbmeter, spectralLevel, spectralTiltLab, vumeter
+- [bela](https://faustdoc.grame.fr/examples/bela/index.md): 23 sections: AdditiveSynth, AdditiveSynth_Analog, FMSynth2, FMSynth2_Analog, FMSynth2_FX, FMSynth2_FX_Analog, FXChaine2, GrainGenerator, ...
+- [delayEcho](https://faustdoc.grame.fr/examples/delayEcho/index.md): 5 sections: echo, quadEcho, smoothDelay, stereoEcho, tapiir
+- [dynamic](https://faustdoc.grame.fr/examples/dynamic/index.md): 5 sections: compressor, distortion, gateCompressor, noiseGate, volume
+- [filtering](https://faustdoc.grame.fr/examples/filtering/index.md): 41 sections: APF, BPF, DNN, HPF, LPF, bandFilter, cryBaby, diodeLadder, ...
+- [gameaudio](https://faustdoc.grame.fr/examples/gameaudio/index.md): 9 sections: bubble, complex_rain, door, fire, insects, rain, thunder, wind, ...
+- [generator](https://faustdoc.grame.fr/examples/generator/index.md): 13 sections: brightOrgan, churchOrgan, dx7, filterOsc, noise, noiseMetadata, osc, osci, ...
+- [misc](https://faustdoc.grame.fr/examples/misc/index.md): 13 sections: UITester, autopan, capture, drumkit, inlooper, matrix, midiTester, paradigma, ...
+- [phasing](https://faustdoc.grame.fr/examples/phasing/index.md): 3 sections: flanger, phaser, phaserFlangerLab
+- [physicalModeling](https://faustdoc.grame.fr/examples/physicalModeling/index.md): 25 sections: brass, brassMIDI, churchBell, clarinet, clarinetMIDI, djembeMIDI, elecGuitarMIDI, englishBell, ...
+- [pitchShifting](https://faustdoc.grame.fr/examples/pitchShifting/index.md): 1 sections: pitchShifter
+- [psychoacoustic](https://faustdoc.grame.fr/examples/psychoacoustic/index.md): 1 sections: harmonicExciter
+- [reverb](https://faustdoc.grame.fr/examples/reverb/index.md): 13 sections: dattorro, fdnRev, freeverb, greyhole, jprev, kb_rom_rev1, reverbDesigner, reverbTank, ...
+- [smartKeyboard](https://faustdoc.grame.fr/examples/smartKeyboard/index.md): 20 sections: acGuitar, bells, bowed, brass, clarinet, crazyGuiro, drums, dubDub, ...
+- [spat](https://faustdoc.grame.fr/examples/spat/index.md): 4 sections: panpot, spat, spcap, wfs
+- [Download examples](https://faustdoc.grame.fr/rsrc/examples.zip): all the example programs as .dsp files, in one archive
+
+## Tutorials
+
+- [Faust & JUCE](https://faustdoc.grame.fr/workshops/2020-04-10-faust-juce/index.md): JUCE is a well-known framework for creating audio plug-ins (i.e., VST, AU, AAX, etc.) and applications for a wide range of platforms.
+- [DSP on the Teensy With Faust](https://faustdoc.grame.fr/tutorials/teensy/index.md): The Teensy is a development board series based on a microcontroller and distributed by PJRC.
+- [DSP on the ESP-32 With Faust](https://faustdoc.grame.fr/tutorials/esp32/index.md): The ESP32 is an inexpensive microcontroller providing built-in Bluetooth and Wi-Fi support, many GPIOs and analog inputs, etc.
+- [Making a Sine Oscillator From Scratch](https://faustdoc.grame.fr/tutorials/basic-osc/index.md): writing a sine oscillator from first principles, with a phasor and a sine table
+- [RMS and Summation in Faust](https://faustdoc.grame.fr/tutorials/summation/index.md): In this tutorial, we present different programming techniques to compute the sum of n consecutive samples in Faust.
+- [Using the box API](https://faustdoc.grame.fr/tutorials/box-api/index.md): The box API provides an intermediate access point within the Faust compilation chain.
+- [Using the signal API](https://faustdoc.grame.fr/tutorials/signal-api/index.md): The signal API provides an intermediate access point within the Faust compilation chain.
+- [Using Faust in Julia](https://faustdoc.grame.fr/tutorials/julia/index.md): In this tutorial, we present how Faust can be used in Julia, a high-level, high-performance, dynamic programming language.
+- [Using Faust in Cmajor](https://faustdoc.grame.fr/tutorials/cmajor/index.md): In this tutorial, we present how Faust can be used with Cmajor, a C-like procedural high-performance language especially designed for audio processing, with dynamic JIT-based...
+- [Using Faust in JSFX](https://faustdoc.grame.fr/tutorials/jsfx/index.md): In this tutorial, we present how Faust can be used with JSFX, a scripting language used in Reaper.
+- [Using Faust in RNBO with codebox~](https://faustdoc.grame.fr/tutorials/rnbo/index.md): In this tutorial, we present how Faust can be used with RNBO, a library and toolchain that can take Max-like patches, export them as portable code, and directly compile that code...
+- [Advanced debugging with interp-tracer](https://faustdoc.grame.fr/tutorials/debugging/index.md): Some general information is given here on how to debug Faust DSP code.
+
+## About
+
+- [About](https://faustdoc.grame.fr/about/index.md): The Faust Project has started in 2002.
+
+## Optional
+
+- [2018-12-01 PAW](https://faustdoc.grame.fr/workshops/2018-12-01-paw/index.md): We are going to build a MIDI synthesizer from scratch (without using the Faust libraries).
+- [2020-03-24 CITI](https://faustdoc.grame.fr/workshops/2020-03-24-faust-citi/index.md): L'objectif de ce workshop est de se familiariser avec le langage Faust à travers des exemples simples de synthèse sonore.
+- [2020-04-10 Faust 101](https://faustdoc.grame.fr/workshops/2020-04-10-faust-101/index.md): The objective of this workshop is to help you get familiar with the Faust language through very simple examples of signal processing and sound synthesis.
+- [2020-04-10 Faust & JUCE](https://faustdoc.grame.fr/workshops/2020-04-10-faust-juce/index.md): JUCE is a well-known framework for creating audio plug-ins (i.e., VST, AU, AAX, etc.) and applications for a wide range of platforms.
+- [2020-11-21 Faust & VCV Rack](https://faustdoc.grame.fr/workshops/2020-11-21-faust-vcvrack/index.md): VCV Rack is a virtual modular synthesizer, allowing thousands of separately developed modules to be connected in patches to synthesize and process sounds.
