@@ -684,6 +684,12 @@ JSON.parse(run.stdout).freqresp;
 <code>.wasm</code>, and the <code>.data</code> file that holds the Faust libraries), and a bundler or
 an import map resolves the package names. This is how a web IDE can check a
 program as an agent does, without a server.</p>
+<p><a href="https://sletz.github.io/faustprobe-web/">faustprobe in the browser</a>
+(<a href="https://github.com/sletz/faustprobe-web">source</a>) is a test page built this
+way, with an import map and no bundler. Write a program or pick an example, set
+its controls, then measure it and listen to the render, plot its frequency
+response, sweep a control, run the checks, draw its block diagrams, or type any
+<code>faustprobe</code> command.</p>
 <h2 id="mcp-and-interactive-sessions">MCP and Interactive Sessions</h2>
 <p>The Model Context Protocol (MCP) lets an LLM call tools instead of only
 generating text. For Faust, MCP tools can:</p>
