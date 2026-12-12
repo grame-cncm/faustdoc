@@ -8,6 +8,13 @@ tutorials and the examples in one file. Start with the Quick Start, then the
 Faust Syntax page; the "Using LLMs" page gives advice for LLM-assisted Faust
 programming.
 
+To check Faust code rather than trust memory (compile and read the exact
+error, render offline and measure, frequency response, block diagrams,
+library lookup), use the Faust agent kit: the MCP server and command line
+`npx -y @grame/faust-mcp` (https://github.com/grame-cncm/faust-agent-kit), or
+the offline probe `npx -y @grame/faustprobe` (https://github.com/grame-cncm/faustprobe).
+Neither needs a native Faust install.
+
 Related `llms.txt` files:
 
 - Faust libraries (reference of every function of `stdfaust.lib`, with the
@@ -44,7 +51,7 @@ https://github.com/grame-cncm/faust.
 - [HTTP Support](https://faustdoc.grame.fr/manual/http/index.md): Similarly to OSC, several Faust architectures also provide HTTP support.
 - [MIDI Support](https://faustdoc.grame.fr/manual/midi/index.md): Similarly to OSC, several Faust architectures also provide MIDI support.
 - [Soundfiles Support](https://faustdoc.grame.fr/manual/soundfiles/index.md): Sound files can be used with the soundfile language primitive.
-- [Using LLMs](https://faustdoc.grame.fr/manual/llm/index.md): how to use LLMs and coding agents to write, check and debug Faust programs
+- [Using LLMs](https://faustdoc.grame.fr/manual/llm/index.md): how to use LLMs and coding agents to write, check and debug Faust programs; the Faust agent kit (@grame/faust-mcp) and faustprobe
 - [Community](https://faustdoc.grame.fr/manual/community/index.md): Here is a list of additional material contributed by the community of Faust developers or users.
 - [Frequently Asked Questions](https://faustdoc.grame.fr/manual/faq/index.md): The Signal Processor Semantics section explains what a Faust program describes.
 
