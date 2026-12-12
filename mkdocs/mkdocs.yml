@@ -92,6 +92,13 @@ extra:
             Faust Syntax page; the "Using LLMs" page gives advice for LLM-assisted Faust
             programming.
 
+            To check Faust code rather than trust memory (compile and read the exact
+            error, render offline and measure, frequency response, block diagrams,
+            library lookup), use the Faust agent kit: the MCP server and command line
+            `npx -y @grame/faust-mcp` (https://github.com/grame-cncm/faust-agent-kit), or
+            the offline probe `npx -y @grame/faustprobe` (https://github.com/grame-cncm/faustprobe).
+            Neither needs a native Faust install.
+
             Related `llms.txt` files:
 
             - Faust libraries (reference of every function of `stdfaust.lib`, with the
@@ -105,7 +112,7 @@ extra:
         notes:
             'examples': index of all the examples
             'rsrc/examples.zip': all the example programs as .dsp files, in one archive
-            manual/llm.md: how to use LLMs and coding agents to write, check and debug Faust programs
+            manual/llm.md: how to use LLMs and coding agents to write, check and debug Faust programs; the Faust agent kit (@grame/faust-mcp) and faustprobe
             manual/options.md: every option of the faust command-line compiler, by category
             tutorials/basic-osc.md: writing a sine oscillator from first principles, with a phasor and a sine table
         optional: [Workshops]
