@@ -356,6 +356,10 @@
             </li>
             <li class="nav-item" data-level="2"><a href="#measuring-with-faustprobe" class="nav-link">Measuring with faustprobe</a>
               <ul class="nav flex-column">
+            <li class="nav-item" data-level="3"><a href="#in-a-browser" class="nav-link">In a browser</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
               </ul>
             </li>
             <li class="nav-item" data-level="2"><a href="#mcp-and-interactive-sessions" class="nav-link">MCP and Interactive Sessions</a>
@@ -647,6 +651,39 @@ and exit statuses:</p>
   <a href="https://github.com/grame-cncm/faust-rs/blob/main/docs/faustprobe-user-guide-en.md">user guide</a>
   describes every option.</li>
 </ul>
+<h3 id="in-a-browser">In a browser</h3>
+<p>The main entry of <code>@grame/faustprobe</code> holds the engine and every measure, with
+no Node dependency; only <code>@grame/faustprobe/node</code> adds the loading of libfaust
+from disk and the command. In a web page, build the compiler from
+<a href="https://github.com/grame-cncm/faustwasm">faustwasm</a> and call the same
+functions as in Node:</p>
+<pre><code class="language-js">import { instantiateFaustModuleFromFile, LibFaust, FaustCompiler } from '@grame/faustwasm';
+import { ProbeCompiler, measure, runInMemory } from '@grame/faustprobe';
+
+const module = await instantiateFaustModuleFromFile('/libfaust-wasm/libfaust-wasm.js');
+const compiler = new ProbeCompiler(new FaustCompiler(new LibFaust(module)));
+
+// One measure: render offline, statistics and sound descriptors.
+const r = await measure(compiler, {
+  code: 'import(&quot;stdfaust.lib&quot;); process = os.osc(hslider(&quot;freq&quot;,440,20,2000,1)) * 0.5;',
+  sampleRate: 48000,
+  frames: 96000,
+  set: { freq: 997 },
+  describe: 'lufs,true-peak',
+});
+r.stats.channels[0].rms;   // 0.3536
+r.describe.lufs;           // -9.03
+
+// Or the whole command line, over files held in memory.
+const run = await runInMemory(compiler,
+  ['--double', '-n', '4096', '--freqresp', '8:100:10000', '--format', 'json', 'lp.dsp'],
+  { 'lp.dsp': 'import(&quot;stdfaust.lib&quot;); process = fi.lowpass(2, 1000);' });
+JSON.parse(run.stdout).freqresp;
+</code></pre>
+<p>The page serves the files of <code>@grame/faustwasm/libfaust-wasm/</code> (<code>.js</code>,
+<code>.wasm</code>, and the <code>.data</code> file that holds the Faust libraries), and a bundler or
+an import map resolves the package names. This is how a web IDE can check a
+program as an agent does, without a server.</p>
 <h2 id="mcp-and-interactive-sessions">MCP and Interactive Sessions</h2>
 <p>The Model Context Protocol (MCP) lets an LLM call tools instead of only
 generating text. For Faust, MCP tools can:</p>
