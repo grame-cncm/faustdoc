@@ -73,7 +73,43 @@ theme:
 
 site_dir: ../docs
 
+hooks:
+    - hooks/llms.py
+
 extra:
+    # llms.txt, llms-full.txt and Markdown pages for LLMs and agents (hooks/llms.py)
+    llms:
+        url: https://faustdoc.grame.fr
+        summary: >-
+            Documentation of Faust (Functional Audio Stream), a functional programming
+            language for real-time audio signal processing and synthesis: the manual
+            (syntax, compiler, architectures, embedding), tutorials, workshops and the
+            examples of the Faust distribution.
+        details: |
+            Each page is available in Markdown at the address listed below, with the Faust
+            examples as ```faust code blocks; `llms-full.txt` holds the manual, the
+            tutorials and the examples in one file. Start with the Quick Start, then the
+            Faust Syntax page; the "Using LLMs" page gives advice for LLM-assisted Faust
+            programming.
+
+            Related `llms.txt` files:
+
+            - Faust libraries (reference of every function of `stdfaust.lib`, with the
+              `fi.`, `os.`, `de.`, `re.`... environments): https://faustlibraries.grame.fr/llms.txt
+            - Faust project (downloads, community, projects that use Faust):
+              https://faust.grame.fr/llms.txt
+
+            Programs can be compiled and run without installing anything in the Faust
+            Web IDE (https://faustide.grame.fr). Compiler source:
+            https://github.com/grame-cncm/faust.
+        notes:
+            'examples': index of all the examples
+            'rsrc/examples.zip': all the example programs as .dsp files, in one archive
+            manual/llm.md: how to use LLMs and coding agents to write, check and debug Faust programs
+            manual/options.md: every option of the faust command-line compiler, by category
+            tutorials/basic-osc.md: writing a sine oscillator from first principles, with a phasor and a sine table
+        optional: [Workshops]
+
     social:
         - type: github
           link: https://github.com/grame-cncm/faustdoc
