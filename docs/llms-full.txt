@@ -11447,6 +11447,111 @@ terse Faust primer and idiomatic examples described above, so the model starts
 with useful context about syntax, arity, composition operators, recursion, and
 standard-library usage before generating or reviewing Faust code.
 
+## Faust Agent Kit
+
+The [Faust agent kit](https://github.com/grame-cncm/faust-agent-kit) by GRAME
+gives a coding agent the tools to check its own Faust code instead of trusting
+its memory: compile and read the exact error, render offline and measure the
+sound, draw the block diagram, look the libraries and the manual up. It runs on
+[faustwasm](https://github.com/grame-cncm/faustwasm), so Node.js 18 or later is
+all it needs: no native Faust install. It has two parts:
+
+- [`@grame/faust-mcp`](https://www.npmjs.com/package/@grame/faust-mcp), an MCP
+  server that is also a command-line tool;
+- three skills in the open [Agent Skills](https://agentskills.io/specification)
+  format: `faust-dsp` (the write, compile, render, fix loop, the language
+  essentials and the mistakes models commonly make), `faust-libraries` (looking
+  functions up instead of guessing their names, arguments and units) and
+  `faust-export` (turning a program into a plugin, an application, firmware, a
+  web page or code).
+
+In Claude Code, the kit is a plugin that brings the skills and the server
+together:
+
+```text
+/plugin marketplace add grame-cncm/faust-agent-kit
+/plugin install faust@grame
+```
+
+This plugin and Julius O. Smith's plugin above are both named `faust`; they
+come from different marketplaces (`grame` and `josmithiii-gists`).
+
+For any other agent, set up a Faust project with:
+
+```sh
+npx -y @grame/faust-mcp init
+```
+
+It adds a Faust section to `AGENTS.md`, the MCP server to `.mcp.json` (and to
+Cursor's or VS Code's configuration with `--clients cursor,vscode`), and the
+skills to `.claude/skills/` and `.agents/skills/`. The
+[package README](https://github.com/grame-cncm/faust-agent-kit/tree/main/packages/faust-mcp#mcp-server)
+has the configuration of the server for Claude Desktop, Cursor, VS Code, Codex
+and Gemini CLI; pin the version there (`@grame/faust-mcp@0.3.0`), so that an
+update is a decision.
+
+The tools, as MCP tools and as commands
+(`npx -y @grame/faust-mcp render synth.dsp ...`):
+
+- `compile`: does it compile; the compiler's error with its line, or the inputs, outputs, controls and metadata.
+- `render`: the sound, measured: peak and RMS, DC, NaN and infinities, clipping, dominant frequency, spectral centroid, decay time, bargraphs, and on request envelope descriptors and BS.1770 loudness; controls set or changed at given frames, an input signal, or notes and chords played on a polyphonic instrument through its `effect`.
+- `response`: the frequency response of a linear program, after checking that it is linear and time-invariant; a refusal names the property that failed.
+- `sweep`: one measure per point of a sweep of controls (RMS, peak, fundamental frequency, THD...).
+- `compare`: two programs, or two settings of one, sample by sample within a tolerance.
+- `probe`: the full `faustprobe` command line (below).
+- `diagram`: the SVG block diagrams.
+- `generate`: Cmajor or WebAssembly text code.
+- `lib_search`: the documented functions of the Faust libraries, searched by words, module and number of inputs and outputs; `lib_symbol` gives a function's usage, parameters, license and source, `lib_modules` the modules and their prefixes.
+- `docs`: this manual, searched by section through its `llms.txt`.
+- `version`: the versions of Faust, faustwasm, faustprobe and the kit.
+
+The output is JSON, and the exit status of a command is 1 when the result
+says `"ok": false`, so an agent reads a verdict, not a log.
+
+## Measuring with faustprobe
+
+An agent cannot listen. What it can do is measure: render the program offline
+and read numbers that say whether the output is finite, how loud it is, where
+its energy lies, and how it moves when a control changes. `faustprobe` is the
+offline probe that does this. It compiles a program, sets its controls from the
+command line, renders it, and prints samples, statistics or a verdict:
+
+```sh
+faustprobe --double --in white --quiet --check all filter.dsp      # block size, reset, width, determinism
+faustprobe --double -n 4096 --freqresp 64:20:20000 filter.dsp      # refused if not linear and time-invariant
+faustprobe --double --sweep freq=110,440,1760 --reduce f0 -n 8192 --skip 1024 osc.dsp
+faustprobe --double --at 4410 gain=0 -n 8820 --quiet gain.dsp       # a control changed at a frame
+faustprobe --double --sr 48000 -n 480000 --quiet --describe lufs,lra,true-peak tone.dsp
+faustprobe --double --compare original.dsp --tolerance 1e-9 --quiet optimized.dsp
+faustprobe --nvoices 8 --note 60@0..22050 --chord 64,67:100@11025..33075 -n 44100 synth.dsp
+faustprobe --double --quiet --time -n 441000 synth.dsp              # cost against real time
+```
+
+The exit status is the verdict: 0 when the check passes, 1 on any failure (a
+compile error, an unknown control, a value out of range, non-finite samples, a
+comparison or a property that fails), 2 on a command line it does not
+understand. `--format json` gives the same results as data.
+
+It renders as a host does: `compute` is called on blocks of `--block` frames,
+and a control change, a note or a chord cuts the block it falls in, so it lands
+on its exact frame. Polyphony follows the voice allocation of `poly-dsp.h`
+(the oldest voice is stolen, with a crossfade).
+
+`faustprobe` exists in three implementations, with the same options, output
+and exit statuses:
+
+- [`@grame/faustprobe`](https://github.com/grame-cncm/faustprobe), on npm, in
+  TypeScript on faustwasm (`npx -y @grame/faustprobe --help`); it is also a
+  library that runs in a browser, and the measuring tools of the agent kit run
+  on it;
+- the C++ version in the Faust sources,
+  [`tools/faustprobe`](https://github.com/grame-cncm/faust/tree/master-dev/tools/faustprobe),
+  on libfaust and the LLVM JIT (`make benchmark` at the root builds it);
+- the original one, in [faust-rs](https://github.com/grame-cncm/faust-rs), which
+  compiles with Cranelift; its
+  [user guide](https://github.com/grame-cncm/faust-rs/blob/main/docs/faustprobe-user-guide-en.md)
+  describes every option.
+
 ## MCP and Interactive Sessions
 
 The Model Context Protocol (MCP) lets an LLM call tools instead of only
@@ -11481,6 +11586,12 @@ bridges the LLM client to a browser UI using Web Audio, Web MIDI when available,
 controls, meters, and diagrams. This is well suited to prototyping, teaching,
 and sound design, but generated DSP still needs review before production use.
 
+The [agent kit](#faust-agent-kit) takes the other route: its server plays
+nothing, it renders offline and returns measurements. That makes it usable
+where there is no audio device (a terminal, a CI job, a remote machine) and
+makes its answers reproducible; a real-time server remains the way to hear
+the result and to play it.
+
 ## Practical Verification
 
 For generated or modified Faust code, check:
@@ -11493,6 +11604,21 @@ For generated or modified Faust code, check:
 - MIDI and polyphony metadata, if used;
 - CPU cost for constrained targets;
 - block diagrams for nontrivial routing.
+
+Most of these checks can be run by the agent itself, with the
+[agent kit](#faust-agent-kit) or [faustprobe](#measuring-with-faustprobe):
+
+| Check | With faust-mcp | With faustprobe |
+| :--- | :--- | :--- |
+| compiles, arity, UI names, ranges, defaults | `compile` | `--list-params` |
+| silence, clipping, NaNs, runaway feedback | `render` | `--quiet` (peak, RMS, DC per output); a non-finite sample fails with its frame |
+| extreme parameter values | `sweep`, `render` with `params` | `--sweep`, `--set` |
+| filters and equalizers | `response` | `--freqresp` |
+| polyphony and the instrument's effect | `render` with `nvoices`, `notes`, `chords` | `--nvoices`, `--note`, `--chord`, `--effect` |
+| independence from the block size, reset, determinism | `probe` with `--check all` | `--check all` |
+| a rewrite that must not change the sound | `compare` | `--compare` |
+| CPU cost | | `--time` |
+| block diagrams | `diagram` | `--svg` |
 
 For nontrivial patches, ask the LLM to explain the signal graph in terms of
 Faust's five composition operators:
@@ -11620,6 +11746,14 @@ diagrams, listen critically, and keep human review in the loop.
   block-diagram composition, JSON metadata, SVG diagrams, and embedding.
 - The [Faust Libraries LLM documentation](https://faustlibraries.grame.fr/contributing/#llms)
   and [llms.txt](https://faustlibraries.grame.fr/llms.txt).
+- The `llms.txt` of this documentation, [faustdoc.grame.fr/llms.txt](https://faustdoc.grame.fr/llms.txt)
+  (and `llms-full.txt`, the whole manual in one file), and of the Faust website,
+  [faust.grame.fr/llms.txt](https://faust.grame.fr/llms.txt); every page is also
+  available as Markdown (`<page>/index.md`).
+- The [Faust agent kit](https://github.com/grame-cncm/faust-agent-kit):
+  `@grame/faust-mcp` and its skills.
+- [`@grame/faustprobe`](https://github.com/grame-cncm/faustprobe), the offline
+  probe, and its C++ and Rust implementations.
 - [faustbrowser-mcp](https://github.com/grame-cncm/faustbrowser-mcp), for
   browser-based MCP compilation, inspection, and control.
 - [faustcode](https://github.com/orlarey/faustcode), another more sophisticated browser-based MCP compilation, inspection, and control tool.
