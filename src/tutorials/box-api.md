@@ -38,7 +38,7 @@ To use the box API, the following steps must be taken:
 
 - creating a box expression using the box API, progressively building more complex expressions by combining simpler ones
 
-- compiling the box expression using the `createCPPDSPFactoryFromBoxes` function to create a DSP factory (or [createDSPFactoryFromBoxes](#using-the-generated-code) to generate an LLVM embedding factory, or [createInterpreterDSPFactoryFromBoxes](#using-the-generated-code) to generate an Interpreter embedding factory)
+- compiling the box expression using the `createSourceFromBoxes` function to generate the C++ code (or [createDSPFactoryFromBoxes](#using-the-generated-code) to generate an LLVM embedding factory, or [createInterpreterDSPFactoryFromBoxes](#using-the-generated-code) to generate an Interpreter embedding factory)
 
 - finally destroying the compilation context using the `destroyLibContext` function
 
@@ -46,24 +46,24 @@ The DSP factories allow the creation of DSP instances, to be used with audio and
 
 ### Tools
 
-Let's first define a `compile` function, which uses the `createCPPDSPFactoryFromBoxes` function and prints the generated C++ class:
+Let's first define a `compile` function, which uses the `createSourceFromBoxes` function and prints the generated C++ class:
 
 ```C++
 static void compile(const string& name, 
-                    tvec signals, 
+                    Box box,
                     int argc = 0, 
                     const char* argv[] = nullptr)
 {
     string error_msg;
-    dsp_factory_base* factory = createCPPDSPFactoryFromBoxes(name, 
-                                                             signals, 
-                                                             argc, 
-                                                             argv, 
-                                                             error_msg);
-    if (factory) {
-      	// Print the C++ class
-        factory->write(&cout);
-        delete(factory);
+    string source = createSourceFromBoxes(name,
+                                          box,
+                                          "cpp",
+                                          argc,
+                                          argv,
+                                          error_msg);
+    if (source != "") {
+        // Print the C++ class
+        cout << source;
     } else {
         cerr << error_msg;
     }
@@ -221,7 +221,8 @@ static void test7()
     createLibContext();
     Box box = boxDelay(boxWire(), boxInt(7));
      
-    compile("test7", box, 3, (const char* []){ "-vec", "-lv", "1" });
+    const char* argv[] = { "-vec", "-lv", "1" };
+    compile("test7", box, 3, argv);
     destroyLibContext();
 }
 ```
@@ -319,7 +320,7 @@ static void equivalent1()
         Box b1 = boxAdd(boxDelay(boxWire(), boxReal(500)), boxReal(0.5));
         Box box = boxPar(b1, b1);
      
-        compile("equivalent1", signals);
+        compile("equivalent1", box);
     )
 }
 ```
@@ -588,7 +589,7 @@ static void test20()
     (
        	Box box = boxReadOnlyTable(boxInt(10), boxInt(1), boxIntCast(boxWire()));
       
-        compile("test20", signals);
+        compile("test20", box);
     )
 }
 ```
@@ -650,7 +651,7 @@ static void test20()
                                     boxIntCast(boxWire()), 
                                     boxIntCast(boxWire()));
 
-        compile("test21", signals);
+        compile("test21", box);
     )
 }
 ```
@@ -798,10 +799,10 @@ virtual void compute(int count, FAUSTFLOAT** inputs, FAUSTFLOAT** outputs)
 
 #### Using the DSPToBoxes function 
 
-Complete DSP programs can be compiled to boxes using the `DSPToBoxes` function, which takes a DSP program as a string, and returns the number of inputs/outputs and the created box:
+Complete DSP programs can be compiled to boxes using the `DSPToBoxes` function, which takes a name and a DSP program as strings, and returns the number of inputs/outputs and the created box:
 
 ```C++
-static void test25(int argc, char* argv[])
+static void test25()
 {
     createLibContext();
     {
@@ -810,13 +811,17 @@ static void test25(int argc, char* argv[])
         string error_msg;
 
         // Create the oscillator
-        Box osc = DSPToBoxes("import(\"stdfaust.lib\"); process = os.osc(440);", argc, (const char**)argv, &inputs, &outputs, error_msg);
+        Box osc = DSPToBoxes("FaustDSP", "import(\"stdfaust.lib\"); process = os.osc(440);", 0, nullptr, &inputs, &outputs, error_msg);
+        if (!osc) {
+            cerr << error_msg;
+            destroyLibContext();
+            return;
+        }
 
         // Compile it
-        dsp_factory_base* factory = createCPPDSPFactoryFromBoxes("FaustDSP", osc, argc, (const char**)argv, error_msg);
-        if (factory) {
-            factory->write(&cout);
-            delete(factory);
+        string source = createSourceFromBoxes("FaustDSP", osc, "cpp", 0, nullptr, error_msg);
+        if (source != "") {
+            cout << source;
         } else {
             cerr << error_msg;
         }
@@ -827,7 +832,7 @@ static void test25(int argc, char* argv[])
 The resulting box expression can possibly be reused in a more complex construction, as in the following example, where a filter is created using the `DSPToBoxes` function, then called with a slider to control its frequency, and the actual input:
 
 ```C++
-static void test26(int argc, char* argv[])
+static void test26()
 {
     createLibContext();
     {
@@ -836,7 +841,12 @@ static void test26(int argc, char* argv[])
         string error_msg;
 
         // Create the filter without parameter
-        Box filter = DSPToBoxes("import(\"stdfaust.lib\"); process = fi.lowpass(5);", argc, (const char**)argv, &inputs, &outputs, error_msg);
+        Box filter = DSPToBoxes("FaustDSP", "import(\"stdfaust.lib\"); process = fi.lowpass(5);", 0, nullptr, &inputs, &outputs, error_msg);
+        if (!filter) {
+            cerr << error_msg;
+            destroyLibContext();
+            return;
+        }
 
         // Create the filter parameters and connect
         Box cutoff = boxHSlider("cutoff", boxReal(300), boxReal(100), boxReal(2000), boxReal(0.01));
@@ -846,10 +856,10 @@ static void test26(int argc, char* argv[])
         bool res = getBoxType(filteredInput, &inputs, &outputs);
         std::cout << "getBoxType inputs: " << inputs << " outputs: " << outputs << std::endl;
         
-        dsp_factory_base* factory = createCPPDSPFactoryFromBoxes("FaustDSP", filteredInput, argc, (const char**)argv, error_msg);
-        if (factory) {
-            factory->write(&cout);
-            delete(factory);
+        // Compile it
+        string source = createSourceFromBoxes("FaustDSP", filteredInput, "cpp", 0, nullptr, error_msg);
+        if (source != "") {
+            cout << source;
         } else {
             cerr << error_msg;
         }
@@ -994,7 +1004,7 @@ The Interpreter backend can be used with `createInterpreterDSPFactoryFromBoxes` 
 string error_msg;
 interpreter_dsp_factory* factory = createInterpreterDSPFactoryFromBoxes("FaustDSP", 
                                                                          box, 0, 
-                                                                         nullptr, "", 
+                                                                         nullptr,
                                                                          error_msg);
 // Check factory
 dsp* dsp = factory->createDSPInstance();
