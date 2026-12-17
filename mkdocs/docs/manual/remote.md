@@ -10,6 +10,8 @@ A remote compilation service has been developed to simplify this process. It all
 
 - with the [faustremote](#faustremote) script. 
 
+To compile your programs in the workflows of your own GitHub repository instead, see [faust-actions](architectures.md#faust-actions).
+
   
 ## faustremote
 
