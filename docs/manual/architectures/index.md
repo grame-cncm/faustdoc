@@ -2357,6 +2357,33 @@ Several external projects are providing tools to arrange the way Faust source co
 
 fpp is a standalone Perl script with no dependencies which allows ANY C/C++ code in a Faust .dsp file as long as you are targeting C/C++ in scalar mode.
 
+### Continuous integration tools
+
+#### [faust-actions](https://github.com/grame-cncm/faust-actions)
+
+A GitHub Action, maintained by GRAME (MIT license), that compiles a Faust program into binaries for macOS, Linux and Windows inside the workflows of your own repository, with no SDK on your machine: JUCE plugins (AU, VST3 and Standalone), LV2 plugins, Max, Pure Data, SuperCollider and Csound externals, CoreAudio/Qt and JACK/Qt applications. The `target` input chooses the `faust2xxx` script and the runner (`runs-on`) chooses the system: `macos-15` (an arm64 runner is required, the result is universal), `ubuntu-24.04`, `ubuntu-24.04-arm` or `windows-2025`. For instance, `.github/workflows/build.yml`:
+
+```yaml
+on: [push, workflow_dispatch]
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: grame-cncm/faust-actions@v1
+        id: faust
+        with:
+          target: juce
+          dsp: dsp/reverb.dsp    # the .lib, .dsp and soundfiles next to it come along
+          options: -midi         # options of faust2juce, from the allow-list of the target
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.faust.outputs.zip }}
+          archive: false
+```
+
+The zip appears in the *Artifacts* of the run. Faust is built from source on the first run, then restored from the cache of your repository. Use `@v1` (or a pinned `@v1.2.1`) rather than `@main`; the plugin formats come from `target`, not from other inputs (`target: vst3` is refused); the program name, taken from the `.dsp` file unless set with `name`, may only hold letters, digits and `_`. A macOS job cancelled with *The job was not acquired by Runner* only means that GitHub found no free machine: run it again. The [README](https://github.com/grame-cncm/faust-actions#readme) lists all the targets, inputs and outputs, builds on several systems with a matrix, the download and installation of the results, and the use of the action as a compilation service.
+
 ### C++ tools 
 Using and adapting the `dsp/UI/audio` model in a more sophisticated way, or integrating Faust generated C++ classes in others frameworks (like JUCE).
 

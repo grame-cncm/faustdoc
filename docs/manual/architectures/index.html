@@ -604,6 +604,14 @@
             </li>
               </ul>
             </li>
+            <li class="nav-item" data-level="3"><a href="#continuous-integration-tools" class="nav-link">Continuous integration tools</a>
+              <ul class="nav flex-column">
+            <li class="nav-item" data-level="4"><a href="#faust-actions" class="nav-link">faust-actions</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+              </ul>
+            </li>
             <li class="nav-item" data-level="3"><a href="#c-tools" class="nav-link">C++ tools</a>
               <ul class="nav flex-column">
             <li class="nav-item" data-level="4"><a href="#faust2hpp" class="nav-link">faust2hpp</a>
@@ -2781,6 +2789,27 @@ process = (hslider(&quot;Spectro&quot;, 0, 0, 1, 1),0) : sf : !,!,_,_;
 <h3 id="preprocessing-tools">Preprocessing tools</h3>
 <h4 id="fpp"><a href="https://github.com/oleg-nesterov/fpp">fpp</a></h4>
 <p>fpp is a standalone Perl script with no dependencies which allows ANY C/C++ code in a Faust .dsp file as long as you are targeting C/C++ in scalar mode.</p>
+<h3 id="continuous-integration-tools">Continuous integration tools</h3>
+<h4 id="faust-actions"><a href="https://github.com/grame-cncm/faust-actions">faust-actions</a></h4>
+<p>A GitHub Action, maintained by GRAME (MIT license), that compiles a Faust program into binaries for macOS, Linux and Windows inside the workflows of your own repository, with no SDK on your machine: JUCE plugins (AU, VST3 and Standalone), LV2 plugins, Max, Pure Data, SuperCollider and Csound externals, CoreAudio/Qt and JACK/Qt applications. The <code>target</code> input chooses the <code>faust2xxx</code> script and the runner (<code>runs-on</code>) chooses the system: <code>macos-15</code> (an arm64 runner is required, the result is universal), <code>ubuntu-24.04</code>, <code>ubuntu-24.04-arm</code> or <code>windows-2025</code>. For instance, <code>.github/workflows/build.yml</code>:</p>
+<pre><code class="language-yaml">on: [push, workflow_dispatch]
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: grame-cncm/faust-actions@v1
+        id: faust
+        with:
+          target: juce
+          dsp: dsp/reverb.dsp    # the .lib, .dsp and soundfiles next to it come along
+          options: -midi         # options of faust2juce, from the allow-list of the target
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.faust.outputs.zip }}
+          archive: false
+</code></pre>
+<p>The zip appears in the <em>Artifacts</em> of the run. Faust is built from source on the first run, then restored from the cache of your repository. Use <code>@v1</code> (or a pinned <code>@v1.2.1</code>) rather than <code>@main</code>; the plugin formats come from <code>target</code>, not from other inputs (<code>target: vst3</code> is refused); the program name, taken from the <code>.dsp</code> file unless set with <code>name</code>, may only hold letters, digits and <code>_</code>. A macOS job cancelled with <em>The job was not acquired by Runner</em> only means that GitHub found no free machine: run it again. The <a href="https://github.com/grame-cncm/faust-actions#readme">README</a> lists all the targets, inputs and outputs, builds on several systems with a matrix, the download and installation of the results, and the use of the action as a compilation service.</p>
 <h3 id="c-tools">C++ tools</h3>
 <p>Using and adapting the <code>dsp/UI/audio</code> model in a more sophisticated way, or integrating Faust generated C++ classes in others frameworks (like JUCE).</p>
 <h4 id="faust2hpp"><a href="https://github.com/resonantdsp/faust2hpp">faust2hpp</a></h4>
