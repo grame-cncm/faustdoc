@@ -242,7 +242,7 @@ Like metaSurface64, it has both its own loop generator and a multi-effects FX en
 
 * [AMATI](https://github.com/glocq/Amati) is a VST plugin for live-coding effects in the Faust programming language.
 
-* [cyfaust](https://github.com/shakfu/cyfaust) is a cython wrapper of the Faust interpreter and the RtAudio cross-platform audio driver, derived from the [faustlab](https://github.com/shakfu/faustlab) project. The objective is to end up with a minimal, modular, self-contained, cross-platform python3 extension.
+* [cyfaust](https://github.com/shakfu/cyfaust) is a cross-platform cython wrapper of the Faust interpreter (or of the LLVM JIT backend, in the `cyfaust-llvm` package) and the RtAudio audio driver, published on [PyPI](https://pypi.org/project/cyfaust). It also wraps the box and signal APIs.
 
 * [nanofaust](https://github.com/shakfu/nanofaust) is a minimal [nanobind](https://github.com/wjakob/nanobind) Python wrapper of the Faust LLVM backend, a sibling project of cyfaust, published on [PyPI](https://pypi.org/project/nanofaust). `libfaustwithllvm` is linked statically, so the wheel needs neither Faust nor LLVM at run time. It compiles Faust code to machine code, runs it on numpy arrays, and exports bitcode, IR, machine code or native object files. It uses the libfaust LLVM C++ API.
 
