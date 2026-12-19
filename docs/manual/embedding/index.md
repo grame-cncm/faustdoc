@@ -225,13 +225,13 @@ The dynamic compilation chain has been used in several projects:
 
 * [FAUSTPy](https://github.com/marcecj/faust_python) is a Python wrapper for the Faust DSP language. It is implemented using the CFFI and hence creates the wrapper dynamically at run-time. A updated version of the project is available on [this fork](https://github.com/hrtlacek/faust_python).
 
-* [Faust.jl](https://github.com/corajr/Faust.jl) is Julia wrapper for the Faust compiler. It uses the libfaust LLVM C API.
+* [Faust.jl](https://github.com/corajr/Faust.jl) is a Julia wrapper for the Faust compiler, registered in the Julia General registry. It uses the libfaust LLVM C API.
 
-* [fl-tui](https://gitlab.com/raoulhc/fl-tui) is a Rust wrapper for the Faust compiler. It uses the libfaust LLVM C API.
+* [fl-tui](https://gitlab.com/raoulhc/fl-tui) is a terminal program written in Rust for Linux that plays a Faust DSP file as a JACK client and recompiles it whenever the file or the libraries it imports change. It uses the libfaust LLVM C API.
 
-* [faustlive-jack-rs](https://codeberg.org/obsoleszenz/faustlive-jack-rs) is another Rust wrapper for the Faust compiler, using [JACK](https://jackaudio.org) server for audio. It uses the libfaust LLVM C API.
+* [faustlive-jack-rs](https://codeberg.org/obsoleszenz/faustlive-jack-rs) is a Rust experiment with a small wrapper of the libfaust LLVM C API, and a [JACK](https://jackaudio.org) client that recompiles a DSP file whenever it changes. It uses the libfaust LLVM C API.
 
-* [DawDreamer](https://github.com/DBraun/DawDreamer) is an audio-processing Python framework supporting core DAW features. It uses the libfaust LLVM C API.
+* [DawDreamer](https://github.com/DBraun/DawDreamer) is an audio-processing Python framework supporting core DAW features. It uses the libfaust LLVM C++ API.
 
 * [metaSurface64](https://github.com/dblanchemain/metaSurface) is a real-time continuous sound transformation control surface that features both its own loop generator for up to 64 voices and a multi-effects FX engine.  It uses the libfaust LLVM C++ API.
 
@@ -242,10 +242,10 @@ Like metaSurface64, it has both its own loop generator and a multi-effects FX en
 
 * [AMATI](https://github.com/glocq/Amati) is a VST plugin for live-coding effects in the Faust programming language.
 
-* [cyfaust](https://github.com/shakfu/cyfaust) is a cython wrapper of the Faust interpreter and the RtAudio cross-platform audio driver, derived from the [faustlab](https://github.com/shakfu/faustlab) project. The objective is to end up with a minimal, modular, self-contained, cross-platform python3 extension.
+* [cyfaust](https://github.com/shakfu/cyfaust) is a cross-platform cython wrapper of the Faust interpreter (or of the LLVM JIT backend, in the `cyfaust-llvm` package) and the RtAudio audio driver, published on [PyPI](https://pypi.org/project/cyfaust). It also wraps the box and signal APIs.
 
 * [nanofaust](https://github.com/shakfu/nanofaust) is a minimal [nanobind](https://github.com/wjakob/nanobind) Python wrapper of the Faust LLVM backend, a sibling project of cyfaust, published on [PyPI](https://pypi.org/project/nanofaust). `libfaustwithllvm` is linked statically, so the wheel needs neither Faust nor LLVM at run time. It compiles Faust code to machine code, runs it on numpy arrays, and exports bitcode, IR, machine code or native object files. It uses the libfaust LLVM C++ API.
 
-* [nih-faust-jit](https://github.com/YPares/nih-faust-jit) ia a plugin written in Rust to load Faust dsp files and JIT-compile them with LLVM. A simple GUI is provided to select which script to load and where to look for the Faust libraries that this script may import. The selected DSP script is saved as part of the plugin state and therefore is saved with your DAW project.
+* [nih-faust-jit](https://github.com/YPares/nih-faust-jit) is a CLAP and VST3 plugin written in Rust that loads Faust DSP files and JIT-compiles them with LLVM, using the libfaust LLVM C++ API (polyphonic instruments included). A simple GUI is provided to select which script to load and where to look for the Faust libraries that this script may import. The selected DSP script is saved as part of the plugin state and therefore is saved with your DAW project.
 
 * [QLFAUST](https://github.com/njazz/QLFAUST) is a plugin for FAUST Programming Language using the [FaustSwiftUI](https://github.com/njazz/FaustSwiftUI) project, a SwiftUI-based dynamic UI renderer for Faust DSP JSON metadata. It parses the Faust UI JSON structure and displays corresponding SwiftUI controls like sliders, toggles, buttons, bargraphs etc.

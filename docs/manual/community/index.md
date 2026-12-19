@@ -132,9 +132,9 @@ Plugin to edit Faust code in the hyperextensible Vim-based text editor [neowim](
 
 This SuperCollider package makes it possible to create SuperCollider packages (Quarks) containing plugins written in Faust code. With this, you can distribute plugins written in Faust and make it easy for others to install, compile or uninstall them. It also contains some simple interfaces for the `faust` and `faust2sc.py` commands used behind the scenes.
 
-#### [ode2dsp](https://git.sr.ht/~kdsch/ode2dsp)
+#### [ode2dsp](https://kdsch.org/post/ode2dsp/)
 
-[ode2dsp](https://git.sr.ht/~kdsch/ode2dsp) is a Python library for generating ordinary differential equation (ODE) solvers in digital signal processing (DSP) languages. It automates the tedious and error-prone symbolic calculations involved in creating a DSP model of an ODE.
+[ode2dsp](https://kdsch.org/post/ode2dsp/) is a Python library for generating ordinary differential equation (ODE) solvers in digital signal processing (DSP) languages. It automates the tedious and error-prone symbolic calculations involved in creating a DSP model of an ODE.
 
 Features:
 
@@ -143,6 +143,8 @@ Features:
 - Approximate solutions of implicit equations using Newton's method
 - Render finite difference equations (FDEs) to Faust code
 - Calculate stability of ODEs and FDEs at an operating point
+
+The project is unmaintained and its repository is no longer online: the link above is the author's blog post, and an [archived copy](https://web.archive.org/web/20250215094243/https://git.sr.ht/~kdsch/ode2dsp) of the repository remains.
 
 #### [circle-faust](https://github.com/marchingband/circle-faust)
 

@@ -2353,9 +2353,9 @@ Several external projects are providing tools to arrange the way Faust source co
 
 ### Preprocessing tools
 
-#### [fpp](https://github.com/oleg-nesterov/fpp) 
+#### [fpp](https://github.com/oleg-nesterov/fpp)
 
-fpp is a standalone Perl script with no dependencies which allows ANY C/C++ code in a Faust .dsp file as long as you are targeting C/C++ in scalar mode.
+fpp (by Oleg Nesterov) is a standalone Perl script with no dependencies that lets a Faust `.dsp` file contain any C/C++ code, as long as the target is C/C++ in scalar mode. It is used in place of `faust` (`fpp effect.dsp -a arch.cpp -o effect.cpp`) and calls the compiler itself. A function written as `FPP(args) { ... }` declares its state (`decl:`), its initialization (`init:`, placed in `instanceConstants()`) and its per-sample code (`exec:`); names starting with `$` become per-instance variables, so unlike a plain `ffunction` the function can be used several times in a program. The repository also provides helper libraries, such as `fsf.lib` for reading audio with libsndfile, and some command-line architecture files.
 
 ### Continuous integration tools
 
@@ -2389,35 +2389,35 @@ Using and adapting the `dsp/UI/audio` model in a more sophisticated way, or inte
 
 #### [faust2hpp](https://github.com/resonantdsp/faust2hpp)
 
-Convert Faust code to a header-only standalone C++ library. A collection of header files is generated as the output. A class is provided from which a DSP object can be built with methods in the style of [JUCE](https://juce.com/) DSP objects. 
+faust2hpp (GPL-3.0, by Resonant DSP) is a Python command-line tool that converts a Faust program into a standalone, header-only C++ library. `faust2hpp out_dir effect.dsp MyEffect` runs `faust -lang cpp -scal -inpl -json` with its own architecture file and reads the control labels from the JSON output. It then writes the generated DSP class, minimal `UI` and `Meta` headers, and a class `MyEffect` in the style of [JUCE](https://juce.com/) DSP objects, with `prepare(sampleRate)`, an in-place `process(count, buffer)`, `reset()`, `clear()`, and one `set_<label>()` setter per control. An optional JSON file can give each parameter a default offset and a value transform. It is installed with `pip install .`.
 
 #### [faustpp](https://github.com/jpcima/faustpp)
 
-A post-processor for Faust, which allows to generate with more flexibility. This is a source transformation tool based on the Faust compiler. It permits to arrange the way how Faust source is generated with greater flexibility.
+faustpp (Boost Software License, by Jean Pierre Cimalando) is a source post-processor for Faust, written in Python. It runs the Faust compiler with `-xml` and passes the generated class, the description of the controls and the metadata to an architecture file written as a [Jinja2](https://jinja.palletsprojects.com/) template, whose loops and conditions over the controls can produce any code layout. The bundled `generic.hpp` and `generic.cpp` templates generate a processor class split into header and implementation, with named getters and setters, introspection of the controls, a simplified processing signature, and support for metadata such as `[symbol:]`, `[trigger]`, `[boolean]` and `[integer]`. For example: `faustpp -X-vec -DIdentifier=MyEffect -a generic.hpp effect.dsp > effect.hpp`. Development stopped in 2022; [faustdoctor](#faustdoctor) continues it.
 
 #### [faustdoctor](https://github.com/SpotlightKid/faustdoctor)
 
-A fork of [faustpp](https://github.com/jpcima/faustpp) with greater flexibility.
+faustdoctor (Boost Software License, by Christopher Arndt) is the maintained fork of [faustpp](#faustpp), published on PyPI (`pipx install faustdoctor`, command `faustdr`). It works the same way, running `faust -xml` and rendering a [Jinja2](https://jinja.palletsprojects.com/) architecture template with the generated code and the control metadata, but its templates, template context and command line are not compatible with faustpp. It adds C output (`-l c`, with `generic.c` and `generic.h` templates), a Nim wrapper template, a class-name option (`-c`), and getters for control tooltips. [dpf-faust-project-template](#dpf-faust-project-template) uses it to generate its DSP code.
 
 #### [dpf-faust-project-template](https://github.com/SpotlightKid/dpf-faust-project-template)
 
-A [copier](https://github.com/copier-org/copier) project template for DISTRHO Plugin Framework ([DPF](https://github.com/DISTRHO/DPF)) audio effect plugins using [FAUST](https://faust.grame.fr) for the implementation of the DSP pipeline.
+A [copier](https://github.com/copier-org/copier) project template (MIT, by Christopher Arndt) for DISTRHO Plugin Framework ([DPF](https://github.com/DISTRHO/DPF)) audio effect plugins whose DSP is written in [Faust](https://faust.grame.fr). `copier copy --trust gh:SpotlightKid/dpf-faust-project-template my-plugin` asks for the plugin name, author, license and number of inputs and outputs, then creates a Git repository with DPF as a submodule, a starting `faust/<name>.dsp`, the DPF plugin sources and a GitHub Actions build workflow. `make` translates the `.dsp` file into a C++ class with [faustdoctor](#faustdoctor) and its `generic.cpp` and `generic.hpp` templates, then builds CLAP, LV2 and VST3 plugins by default; JACK, LADSPA, DSSI and VST2 are optional.
 
 #### [faustmd](https://github.com/jpcima/faustmd)
 
-Static metadata generator for Faust/C++. This program builds the metadata for a Faust DSP ahead of time, rather than dynamically. The result is a block of C++ code which can be appended to the code generation.
+faustmd (Boost Software License, by Jean Pierre Cimalando) is a small C++ command-line tool that generates the metadata of a Faust DSP ahead of time, instead of collecting it at run time. It runs `faust -xml` on the `.dsp` file and prints a block of C++ code to append to the generated class: `constexpr` tables with the name, author, license, version, number of inputs and outputs, and, for each control, its type, label, symbol, initial value, range, step, unit, scale and tooltip, plus getters and setters of control values by method or index. Typical use: `faust -uim fx.dsp -a arch.cpp > fx.cpp`, then `faustmd fx.dsp >> fx.cpp`, passing the same compiler options with `-X`. Not updated since 2019.
 
 #### [FaustCPPConverter](https://github.com/eyalamirmusic/FaustCPPConverter)
 
-[Eyal Amir](https://github.com/eyalamirmusic) tool to facilitate the use of Faust generated  C++ code in JUCE projects. 
+FaustCPPConverter (by [Eyal Amir](https://github.com/eyalamirmusic)) is a small CMake example of compiling Faust programs as part of a C++ build. It fetches the Faust sources with CPM and builds the compiler; a CMake function, `compileFaustDSP(target file.dsp ClassName)`, then runs `faust` at build time and adds the generated header to the target. A header-only `FaustWrapper` library wraps the generated class in `Faust::Module<ClassName>`, with `init()`, `compute()` (in place or with separate buffers) and a `params` map that gives access to each control by its metadata key, for example `params["1"]` for a control declared with `[1]`. It is a proof of concept from 2021.
 
-#### [JOSModules](https://github.com/josmithiii/JOSModules) and [josm_faust](https://github.com/josmithiii/josm_faust#josm_faust)
+#### [JOSModules](https://github.com/josmithiii/JOSModules) and [jos_faust](https://github.com/josmithiii/jos_faust)
 
-[Julius Smith](https://ccrma.stanford.edu/~jos/) projects to facilitate the use of Faust generated  C++ code in JUCE projects. 
+These are [Julius Smith](https://ccrma.stanford.edu/~jos/)'s experiments in packaging Faust code as [JUCE](https://juce.com/) modules. jos_faust (MIT for its own code) is a module in the JUCE module format, added in Projucer or copied into a JUCE modules directory. Its `Freeverb` and `Zitarev` classes, the reverberators used in JackTrip, wrap C++ generated from the Faust libraries, with a JUCE-style `prepareToPlay()` and `processBlock()` interface and `APIUI` for the controls. The generated code is tracked in the repository, so no Faust installation is needed; `faust-src/` regenerates it with a dedicated architecture file. JOSModules, which included it, is archived, and jos_faust is paused: both are to be superseded by a JOS module library that is not public yet.
 
-#### [Arduino tools](https://www.pschatzmann.ch/home/2022/04/22/using-faust-dsp-with-my-arduino-audio-tools/)
+#### [Arduino Audio Tools](https://github.com/pschatzmann/arduino-audio-tools/wiki/Faust)
 
-An alternative way to use the ESP32 board with Faust, possibly easier and more versatile than the examples mentioned on the [esp32 tutorial](https://faustdoc.grame.fr/tutorials/esp32/).
+A [blog post](https://www.pschatzmann.ch/home/2022/04/22/using-faust-dsp-with-my-arduino-audio-tools/) by Phil Schatzmann presents the Faust support of his [Arduino Audio Tools](https://github.com/pschatzmann/arduino-audio-tools) library (GPL-3.0), an alternative to the [ESP32 tutorial](https://faustdoc.grame.fr/tutorials/esp32/) for ESP32 and other Arduino boards. The C++ class generated by `faust file.dsp -o file.h`, or exported as C++ source from the Faust IDE, is included in a sketch and wrapped in a `FaustStream`, which acts as a sound source or as a filter between two audio streams such as I2S input and output. Controls are set by label with `setLabelValue()`, and `freq`, `gain` and `gate` can follow MIDI notes. Programs that need more memory can use the ESP32 PSRAM when compiled with `-mem`. The [wiki page](https://github.com/pschatzmann/arduino-audio-tools/wiki/Faust) lists the examples.
 
 ### Cmajor tools 
 
@@ -2434,15 +2434,15 @@ A tutorial to show how Faust can be used with [RNBO](https://rnbo.cycling74.com)
 ### DLang tools 
 
 #### [Faust 2 Dplug Guide](https://github.com/Tonton-Blax/dplugfausttest)
-Explains how to use Faust in a [Dplug](https://dplug.org/) project.
+A minimal test project from 2021 showing how to turn a Faust program into a [Dplug](https://dplug.org/) plugin written in D. Faust's D backend and its `dplug.d` architecture file generate a complete Dplug client (`faust -i -lang dlang -a dplug.d testm.dsp -o main.d`), and `dplug-build -c VST3 -a x86_64`, with the LDC or DMD compiler, builds a VST3 plugin. The example DSP is a sine oscillator with `gain`, `freq`, `bend` and `gate` controls, two of them bound to MIDI controllers through metadata. The section on a custom user interface was never written; [Dplug Faust Example](#dplug-faust-example) shows a more complete project.
 
 #### [Dplug Faust Example](https://github.com/ctrecordings/dplug-faust-example)
-This is an example plugin using Dplug with a Faust backend. It is a stereo reverb plugin using the Freeverb demo from the Faust library.
+An example [Dplug](https://dplug.org/) plugin (MIT, by Cut Through Recordings): a stereo reverb with a custom graphical interface, based on the `freeverb` demo of the Faust libraries. A pre-build command in `dub.json` runs `faust dsp/freeverb.dsp -lang dlang -a dplug.d -cn Freeverb -vec -o src/freeverb.d`; with the `faustoverride` version identifier, the generated client leaves out its own entry points, so the plugin class can inherit from `FaustClient`, declare its parameters in the order of `buildUserInterface()`, and add a GUI and its own `processAudio()`. It builds with `dplug-build` and LDC as an LV2 plugin, or in the other formats supported by Dplug. Only one Faust program per project is supported.
 
 ### Julia tools 
 
 #### [Faust.jl](https://github.com/corajr/Faust.jl)
-Julia wrapper for the Faust compiler. Uses the Faust LLVM C API.
+Faust.jl (MIT, by Cora Johnson-Roberson) is a Julia wrapper of the Faust compiler, registered in the Julia General registry (`] add Faust`). It uses the libfaust LLVM C API, with libfaust provided by the `faust_jll` binary package. `compile()` turns Faust source code into a JIT-compiled DSP and accepts compiler options such as `-double` or `-vec`, `init!()` sets the block size and sample rate, and `compute!()` returns one block as a (block_size, channels) matrix, reading its input from `dsp.inputs`. The controls and their ranges are listed in `dsp.ui.ranges` and set with `setparams!()`. Examples show audio output with PortAudio.jl and finite-difference Jacobians of a Faust program. Not updated since 2021.
 
 #### [Using Faust in Julia](https://faustdoc.grame.fr/tutorials/julia/)
 
@@ -2451,39 +2451,31 @@ A tutorial to show how Faust can be used with [Julia](https://julialang.org), a 
 ### Python tools 
 
 #### [FAUSTPy](https://github.com/marcecj/faust_python)
-FAUSTPy is a Python wrapper for the FAUST DSP language. It is implemented using the CFFI and hence creates the wrapper dynamically at run-time. A updated version of the project is available on [this fork](https://github.com/hrtlacek/faust_python).
+FAUSTPy (MIT, by Marc Joliet) is a Python wrapper for Faust programs built on [CFFI](https://cffi.readthedocs.io). The `FAUSTPy.FAUST` class takes a `.dsp` file or a string of Faust code, runs the `faust` compiler with the C backend (`-lang c`), and has CFFI compile and load the generated C code at run time. The resulting object processes NumPy arrays with `compute()`, in single or double precision, exposes the sliders and buttons of the DSP as Python attributes of its `ui` (label, range, value), and returns the declared metadata as a dictionary. The original repository was last updated in 2015; [this fork](https://github.com/hrtlacek/faust_python) by Patrik Lechner adapts it to later Faust versions.
 
-#### [Faust Ctypes]( https://gitlab.com/adud2/faust-ctypes)
-A port of Marc Joliet's FaustPy from CFFI to Ctypes. Faust-Ctypes documentation is [available online](https://adud2.gitlab.io/faust-ctypes).
+#### [Faust Ctypes](https://gitlab.com/adud2/faust-ctypes)
+Faust Ctypes (by Antonin Dudermel, `pip install faust-ctypes`) is a port of FAUSTPy from CFFI to the `ctypes` module of the Python standard library. Instead of compiling at run time, it works ahead of time: the DSP is compiled to C with the `dllarch.c` architecture file shipped with the package (`faust -lang c -A faust_ctypes -a dllarch.c`), then built into a shared library by any C compiler. The `Faust` wrapper loads this library and gives access to a processor that computes NumPy arrays, the active widgets of the interface (sliders, buttons, checkboxes, numerical entries), and the metadata; neither Faust nor a C compiler is needed where the library is loaded. Its documentation is [available online](https://adud2.gitlab.io/faust-ctypes).
 
 #### [An SCons Tool for FAUST](https://github.com/marcecj/scons_faust)
-This is an SCons tool for compiling FAUST programs. It adds various builders to your construction environment: Faust, FaustXML, FaustSVG, FaustSC, and FaustHaskell. Their behaviour can be modified by changing various construction variables (see "Usage" below).
+An [SCons](https://scons.org) tool (MIT, by Marc Joliet, based on a tool by Stefan Kersten) that adds Faust builders to an SCons construction environment, so that Faust programs are built as part of a larger SCons project. `Faust` compiles a `.dsp` file with a chosen backend and architecture file, `FaustXML` and `FaustSVG` produce the XML description and the SVG block diagrams, and `FaustSC` and `FaustHaskell` run `faust2sc` on the XML to generate SuperCollider classes or Haskell modules. Construction variables set the `faust` executable, backend, architecture file, flags and library path. A scanner follows the `import(...)` statements, so a DSP is rebuilt when a file it imports changes. The tool dates from 2013.
 
 #### [Faustwatch](https://github.com/hrtlacek/faustTools)
-At the moment there is one tool present, faustwatch.py. Faustwatch is a tool that observes a .dsp file used by the dsp language Faust. 
+Faustwatch (by Patrik Lechner) is a command-line tool, `faustwatch.py`, that watches a Faust `.dsp` file and reacts each time it is saved, to shorten the edit and listen cycle. It runs the `faust` compiler and prints its errors or warnings; with `--svg` it generates the block diagram and opens it in the browser; with `--ir` it compiles the DSP with the `sndfile.cpp` architecture into an offline program, renders its impulse response, plots it in the time and frequency domains next to the plot of the previously saved version, and plays it back through pyo and JACK. It has been tested on Linux only and was last updated in 2019.
 
 #### [faustWidgets](https://github.com/hrtlacek/faustWidgets)
-Creates interactive widgets inside jupyter notebooks from Faust dsp files and produces a (customizable) plot. 
+faustWidgets (by Patrik Lechner) is a small Python module, `faustWidgets.py`, that builds interactive controls in a Jupyter notebook from a Faust program. It takes a DSP loaded with [FAUSTPy](#faustpy) (the updated fork), reads its parameters and creates one ipywidgets slider for each, with the range, step and default value declared in the Faust code. Each time a slider moves, the DSP is run again, on an input array for an effect or for a given number of samples for a synthesizer, and the output is plotted with Matplotlib or with a plot function supplied by the user. An example notebook is included.
 
 #### [Faust Synth](https://github.com/anwaldt/py2faust_synth)
-This is an example project for controlling a synth, programmed and compiled with Faust, through a Python script. The synth runs as a JACK client on Linux systems and the output is automatically recorded by jack_capture.
+Faust Synth (by Henrik von Coler) is an example of driving a Faust synthesizer from a Python script. The subtractive synthesizer `subtractive_synth.dsp`, with wavetable sawtooth and square oscillators, ADSR envelopes and a Moog-style filter, is compiled with `faust2jackconsole -osc` (or `faust2jaqt -osc` for a GUI) and runs as a JACK client on Linux. The Python script sends OSC messages to the synthesizer to sweep its pitch and filter cutoff and to trigger its gate, while `jack_capture` records the output to a WAV file. This shows how to render a Faust instrument along parameter trajectories computed in Python.
 
 #### [DawDreamer](https://github.com/DBraun/DawDreamer)
-DawDreamer is an audio-processing Python framework supporting Faust and Faust's Box API.
+DawDreamer (GPLv3, by David Braun) is a Python framework for rendering audio with core DAW features: graphs of audio processors, VST instruments and effects, playback with time-stretching and warp markers, MIDI, and parameter automation. It is built on JUCE and installed with `pip install dawdreamer`. Its Faust processor compiles Faust code from a file or a string with the libfaust LLVM backend, and supports polyphonic instruments played by MIDI notes, the `soundfile` primitive fed from NumPy arrays, audio-rate automation of Faust parameters, programs built with the [box API](https://faustdoc.grame.fr/tutorials/box-api/) and the [signal API](https://faustdoc.grame.fr/tutorials/signal-api/), and the transpilation of Faust code to JAX/Flax for machine-learning experiments.
 
-#### [ode2dsp](https://git.sr.ht/~kdsch/ode2dsp)
-ode2dsp is a Python library for generating ordinary differential equation (ODE) solvers in digital signal processing (DSP) languages. It automates the tedious and error-prone symbolic calculations involved in creating a DSP model of an ODE. Finite difference equations (FDEs) are rendered to Faust code.
-
-#### [faustlab](https://github.com/shakfu/faustlab)
-A exploratory project to wrap the Faust *interpreter* for use by python via the following wrapping frameworks using the RtAudio cross-platform audio driver:
-
-- cyfaust:     cython         (faust c++ interface)
-- cfaustt:     cython         (faust c   interface)
-- pyfaust:     pybind11     (faust c++ interface)
-- nanobind: nanobind     (faust c++ interface)
+#### [ode2dsp](https://kdsch.org/post/ode2dsp/)
+ode2dsp (GPLv3, by Karl Schultheisz) is a Python library that generates solvers of ordinary differential equations (ODEs) for DSP languages. The system of ODEs is written as a SymPy expression; ode2dsp applies a trapezoidal or backward Euler integral approximation to obtain finite difference equations, solves them for the next state, using a fixed number of Newton iterations when no explicit solution exists, and renders the result as Faust code. It handles linear and nonlinear systems and can report the stability of the equations at an operating point. The project is unmaintained and its repository is no longer online; the link above is the author's blog post, and an [archived copy](https://web.archive.org/web/20250215094243/https://git.sr.ht/~kdsch/ode2dsp) of the repository remains.
 
 #### [cyfaust](https://github.com/shakfu/cyfaust)
-A cython wrapper of the Faust interpreter and the RtAudio cross-platform audio driver, derived from the [faustlab](#faustlab) project. The objective is to end up with a minimal, modular, self-contained, cross-platform python3 extension.
+A cross-platform cython wrapper of the Faust interpreter and the RtAudio audio driver, published on [PyPI](https://pypi.org/project/cyfaust) (`pip install cyfaust`, or `cyfaust-llvm` for the LLVM JIT backend). It also wraps the [box API](https://faustdoc.grame.fr/tutorials/box-api/) and the [signal API](https://faustdoc.grame.fr/tutorials/signal-api/), with functional and object-oriented interfaces, and Faust's sound file players.
 
 #### [nanofaust](https://github.com/shakfu/nanofaust)
 A minimal [nanobind](https://github.com/wjakob/nanobind) wrapper of the Faust LLVM backend, a sibling project of [cyfaust](#cyfaust), published on [PyPI](https://pypi.org/project/nanofaust) (`pip install nanofaust`, macOS and Linux). `libfaustwithllvm` is linked statically, so the wheel needs neither Faust nor LLVM at run time, and the Faust libraries are bundled. It compiles Faust code from a string, a `.dsp` file, LLVM bitcode or IR, or cached machine code, runs it on numpy arrays or any buffer-protocol object without copying, and exports the result as bitcode, IR, machine code or a native object file to link into a C program. It can also play a DSP on an audio device or from MIDI input, with polyphony, load sound files for the `soundfile` primitive, translate Faust to other languages and draw block diagrams.
@@ -2491,36 +2483,28 @@ A minimal [nanobind](https://github.com/wjakob/nanobind) wrapper of the Faust LL
 ### Rust tools 
 
 #### [rust-faust](https://github.com/Frando/rust-faust)
-
-A better integration of Faust for Rust. It allows to build the DSPs via build.rs and has some abstractions to make it much easier to work with params and meta of the DSPs.
+rust-faust (MIT or Apache-2.0, by Franz Heinzmann and contributors) is a set of crates for using Faust programs in Rust. The `faust-build` crate runs the Faust compiler with `-lang rust` from a `build.rs` script, so that `.dsp` files become Rust modules during the normal crate compilation; it can also have Faust write the JSON or XML description of the DSP, or use a custom architecture file. `faust-types` defines the traits that the generated code implements, `faust-state` lets another thread set and read the DSP parameters by path through lock-free ring buffers, and `faust-macro` embeds Faust code directly in Rust source. `faust-build` and `faust-types` are published on crates.io, and the examples include JACK hosts.
 
 #### [Faust egui](https://github.com/plule/faust-egui)
-
-Proof of concept of drawing a UI with egui and [rust-faust](https://github.com/Frando/rust-faust).
+Faust egui (by Pierre Lulé) is a small proof of concept, from 2022, of a desktop application that draws the controls of a Faust program with the [egui](https://github.com/emilk/egui) library. Its `build.rs` compiles `dsp/instrument.dsp` to Rust with the `faust-build` crate of [rust-faust](#rust-faust), and the audio runs on a separate thread through cpal. At run time, the parameter list exposed by `faust-state` is turned into egui widgets: buttons, toggles, horizontal and vertical sliders, and numeric entries. The project is no longer maintained, but its few files show how to connect generated Rust code to an immediate-mode GUI.
 
 #### [RustFaustExperiments](https://github.com/bluenote10/RustFaustExperiments/)
+RustFaustExperiments (by Fabian Keller) is a benchmark that compares the speed of the Rust and C++ code generated by Faust. The same `.dsp` programs (copies, delay, math functions, Karplus-Strong, reverb, oscillator) are compiled with `faust -lang rust` and a Rust benchmark architecture file, and with the C++ backend and a console benchmark architecture built by g++ with and without fast-math. The throughput of each version is stored as JSON and summarized in a table in the README. The repository also keeps notes on a Rust compiler performance regression found with these tests, and on the generated assembly. It is kept up to date with recent Faust versions.
 
-Tools to compare C++ and Rust code generated from Faust. 
-
-#### [fl-tui](https://gitlab.com/raoulhc/fl-tui) 
-
-Rust wrapper for the Faust compiler. It uses the libfaust LLVM C API.
+#### [fl-tui](https://gitlab.com/raoulhc/fl-tui)
+fl-tui (by Raoul Hidalgo Charman) is a terminal program, written in Rust for Linux, that plays a Faust DSP file and recompiles it whenever the file or the libraries it imports change, meant as a lighter alternative to FaustLive. It compiles the DSP at run time through the libfaust LLVM C API (`createCDSPFactoryFromFile`, `computeCDSPInstance`), plays it as a JACK client with two outputs, and watches the files with inotify. Its text interface is built from the DSP's `buildUserInterface` callbacks: sliders are drawn as gauges and selected with the keyboard, and compilation errors appear in a bottom panel. It is an unfinished experiment from 2021 that depends on local copies of two crates.
 
 #### [faustlive-jack-rs](https://codeberg.org/obsoleszenz/faustlive-jack-rs)
-
-Another Rust wrapper for the Faust compiler, using [JACK](https://jackaudio.org) server for audio. It uses the libfaust LLVM C API.
+faustlive-jack-rs (by obsoleszenz) is an experiment, from 2022, in running Faust programs from Rust with the libfaust LLVM C API. Its workspace holds three crates: `libfaustllvm-sys` binds the C functions of `llvm-dsp-c.h`, `libfaustllvm` is a small safe wrapper with factory and instance types, and `faustlive-jack` compiles `test.dsp` and opens a [JACK](https://jackaudio.org) client with as many input and output ports as the DSP has. It recompiles the file whenever it changes and passes the new instance to the audio thread through a lock-free ring buffer. It needs nightly Rust and has no documentation: it is a proof of concept rather than a finished tool.
 
 #### [lowpass-lr4-faust-nih-plug](https://codeberg.org/obsoleszenz/lowpass-lr4-faust-nih-plug)
-
-A work-in-progress project to integrate Faust generated Rust code with [NIH-plug](https://github.com/robbert-vdh/nih-plug).
+lowpass-lr4-faust-nih-plug (GPL-3.0-or-later, by obsoleszenz) is a template, from 2023, for wrapping a Faust program as an audio plugin with [NIH-plug](https://github.com/robbert-vdh/nih-plug). Its `build.rs` compiles `dsp/gain.dsp`, a stereo resonant low-pass filter (`fi.svf.lp`) with CutOff and Resonance sliders, to Rust with the `faust-build` crate of rust-faust, then calls the generated `build_user_interface_static` to collect the sliders and write a NIH-plug parameter struct. The plugin passes these parameters to the DSP at each audio block and is exported as CLAP and VST3 with `cargo xtask bundle`. It is a work in progress: the link between parameters and DSP in `process` is still written by hand.
 
 #### [nih-faust-jit](https://github.com/YPares/nih-faust-jit)
+nih-faust-jit (ISC, by Yves Parès) is a CLAP and VST3 plugin, also built as a standalone program, that loads a Faust `.dsp` file at run time and compiles it with libfaust and LLVM, so that a DAW can run any stereo Faust effect or instrument without building a plugin for it. Instruments get polyphony and MIDI notes and CCs from the `[midi:on][nvoices:n]` options, and the voice count can also be set in the GUI. The Faust interface is drawn with egui, and the path of the script is saved with the DAW project. The `faust_jit` and `faust_jit_egui` crates can be reused in other projects, and a Nix flake is provided.
 
-A plugin to load Faust dsp files and JIT-compile them with LLVM. A simple GUI is provided to select which script to load and where to look for the Faust libraries that this script may import. The selected DSP script is saved as part of the plugin state and therefore is saved with your DAW project.
-
-#### [FAUST Build](https://codeberg.org/crop/blech)
-
-This repository is a Monorepo of the crates needed to develop a DSP engine inspired by supernova written in Rust. DSPs are generated using FAUST.
+#### [blech](https://codeberg.org/crop/blech)
+blech (GPL-3.0-or-later, by crop) is a fork of [rust-faust](#rust-faust) that has grown into a set of Rust crates for building audio software from Faust programs, with the goal of a DSP engine inspired by SuperCollider's supernova. Its `faust-build` crate compiles `.dsp` files to Rust from `build.rs` and uses the Faust JSON description to generate type-safe parameter types. Other crates wrap the generated code as CLAP plugins, draw interfaces with egui, Slint or a terminal UI, and run graphs of Faust nodes on JACK across several threads; a `no_std` example targets the Daisy board. The project is a work in progress.
 
 ### WebAssembly tools 
 
@@ -2528,37 +2512,37 @@ This repository is a Monorepo of the crates needed to develop a DSP engine inspi
 A description of different solutions to use Faust on the Web platform.
 
 #### [faust-loader](https://github.com/Smona/faust-loader)
-Import Faust .dsp files, and get back an AudioWorklet or ScriptProcessor node.
+A webpack loader that lets JavaScript code import Faust `.dsp` files directly (ISC, by Mason Bourgeois). At build time it runs a bundled copy of the `faust2wasm -worklet` script, which requires a native Faust compiler (2.30.5 or later), and either inlines the generated wasm and AudioWorkletProcessor in the bundle as data URLs or emits them as separate files. Importing a `.dsp` file gives a function that creates the node from an audio context, with `setParam`, `getParams` and `getJson` methods. Nodes are created through [standardized-audio-context](https://github.com/chrisguttandin/standardized-audio-context), which falls back to a ScriptProcessorNode where AudioWorklet is missing and works with Tone.js. Not updated since 2023.
 
 #### [faust2cpp2wasm](https://github.com/nuchi/faust2cpp2wasm)
-A drop in replacement for the wasm file generated by `faust2wasm`, but with Faust's C++ backend instead of its wasm backend.
+A shell script that produces a drop-in replacement for the `.wasm` file generated by `faust2wasm -worklet`, using Faust's C++ backend instead of its wasm backend (by Haggai Nuchi). The C++ code is compiled to WebAssembly with the [wasi-sdk](https://github.com/WebAssembly/wasi-sdk) clang and binaryen, so math functions such as `pow`, `sin` or `exp` come from the wasi libc instead of being imported from JavaScript. The README reports large speedups in Chrome and Safari for DSP code that calls these functions often. Buttons, checkboxes and polyphony are not supported yet. See Faust [issue #717](https://github.com/grame-cncm/faust/issues/717) for the motivation.
 
-#### [Faust Compiler Microservice](https://github.com/Ameobea/web-synth/tree/master/faust-compiler#faust-compiler-microservice)
-This is a microservice that serves a single purpose: compiling Faust code that is sent to it into WebAssembly that can then be loaded and run natively from within the web synth application. It is written in go because go is supposed to be good for this sort of thing.
+#### [Faust Compiler Microservice](https://github.com/Ameobea/web-synth/tree/main/faust-compiler)
+A small Go web service, part of the [web-synth](https://github.com/Ameobea/web-synth) browser DAW (GPL, by Casey Primozic), that compiles Faust code for the application. A `POST /compile` request with the Faust source in a `code.faust` form field runs `faust -lang wasm` on the server, optionally followed by `wasm-opt`, and returns the wasm module. Modules are cached in cloud storage under a hash of the code, and a second endpoint returns the AudioWorklet processor JavaScript for a compiled module. A Dockerfile builds Faust and binaryen from source to run the service in a container.
 
-#### [mosfez-faust](https://github.com/dxinteractive/mosfez-faust)
-Makes dynamic compilation of Faust on the web a little easier, and has a dev project to run values through dsp offline, and preview dsp live. It's an opinionated version of some parts of [Faust for webaudio](https://github.com/grame-cncm/faust/tree/master-dev/architecture/webaudio), mostly just the Web Assembly Faust compiler, wrapped up in a library with additional features. 
+#### [mosfez-faust](https://www.npmjs.com/package/mosfez-faust)
+A TypeScript library, published on npm, that wraps the older libfaust-wasm compiler to compile Faust code in the browser (MIT, by Damien Clarke). An async `compile(audioContext, code)` function returns an AudioWorklet node; there is no polyphonic compilation, and compilation errors are thrown as JavaScript exceptions. The `libfaust-wasm.wasm` and `.data` files have to be served with the application. The original repository, which also had a Vite development project to run test values through a DSP offline or hear it live, is no longer available, and the package has not been updated since 2022: [faustwasm](https://github.com/grame-cncm/faustwasm) now covers the same need.
 
 #### [faust-wap2-playground](https://github.com/Nek/faust-wap2-playground)
-Playground and template for Faust-based web audio experiments.
+A Vite and TypeScript template for browser experiments with Faust (by Nikita Dudnik). An npm script compiles `dsp/melody.dsp` with the `faust2webaudiowast` script, watches the file, and reloads the wasm module in the page whenever it changes; the build packs the result as a standalone web page. The generated wasm is loaded through a Web Audio Plugin (WAP) style AudioWorkletNode included in the sources. The example DSP is a generative chord and drum sequencer controlled by a canvas interface built with the @thi.ng/imgui library. Not updated since 2023.
 
 #### [vite-plugin-faust](https://www.npmjs.com/package/vite-plugin-faust)
-Vite plugin to transform Faust DSP files into importable JavaScript (+ WASM) modules. Uses [faustwasm](https://www.npmjs.com/package/@grame/faustwasm) under the hood.
+A [Vite](https://vite.dev) plugin that turns Faust `.dsp` files into importable JavaScript modules (MIT, by Kevin Chavez). During development and build it compiles each imported file in Node with [faustwasm](https://www.npmjs.com/package/@grame/faustwasm), so no native Faust compiler is needed, and emits the wasm module and its JSON description as assets. Importing `Reverb.dsp` gives a function that takes an audio context and returns the faustwasm AudioWorkletNode (`faustNode`) with the DSP metadata (`dspMeta`). A declaration file gives TypeScript types for `.dsp` imports. The source is in the [`packages/vite-plugin-faust`](https://github.com/mrkev/pkg/tree/main/packages/vite-plugin-faust) folder of the author's `pkg` repository.
 
 ### Dart tools 
 
 #### [flutter_faust_ffi](https://github.com/t2techno/flutter_faust_ffi)
-A basic flutter app as a proof of concept utilizing Faust's C API export with Dart's ffi methods to create cross-platform plug-ins.
+A Flutter proof of concept that calls Faust-generated C code from Dart (by Tyler Tuschhoff). A Faust program is compiled with the C backend, built into a shared library with CMake (a Windows DLL in the repository), and called through `dart:ffi` with bindings generated by ffigen. A Dart class asks the DSP for stereo buffers and passes them to the just_audio package as a custom stream source, behind a single play/pause button. The README notes that real-time streaming of the generated audio was not working yet. Not updated since 2023.
 
 ### Lua tools 
 
 #### [libMfxFaust](https://github.com/Simon-L/libMfxFaust)
-This library is intended for use with Luajit through the FFI, DspFaust.cpp contains code at the end of the file that exposes functions in C namespace to easily call from Luajit, but plain C will work just as well.
+A shared library that runs Faust programs compiled at run time, written to be called from LuaJIT through its FFI, though plain C works as well (by Simon-L). It is based on the faust2api `DspFaust` code, statically linked with libfaust built with LLVM: a `.dsp` file or string is compiled to native code when loaded, and plays through JACK on Linux or RtAudio on Windows, with MIDI and soundfile support. A small C API creates, starts, stops and deletes a DSP, describes its user interface to Lua, and passes output samples through a ring buffer. It is the engine of [MfxFaust.lua](#mfxfaustlua).
 
 #### [MfxFaust.lua](https://github.com/Simon-L/MfxFaust.lua)
-An environment to prototype Faust dsp, with live recompiling, oscilloscope view, hot reloading, soundfile and MIDI.
+A LuaJIT environment for prototyping Faust programs (by Simon-L). It loads a `.dsp` file through the [libMfxFaust](#libmfxfaust) library, which compiles it with Faust's LLVM backend, builds an ImGui interface from the program's controls, and shows the output in an oscilloscope view. The file is watched and recompiled whenever it is saved. Soundfiles and MIDI are supported. An install script assembles the pieces: a Faust build with LLVM, libMfxFaust, and a cross-platform Lua application base with ImGui. It runs on Linux x86_64 with PipeWire's JACK support and on Windows x64; a headless mode is also provided.
 
 ### Haskell tools 
 
 #### [hs-faust](https://github.com/DivitMittal/hs-faust)
-hs-faust provides Haskell DSL wrapper for the C Signal API of the Faust. This allows one to define Faust signal processing graphs within Haskell and compile them using the Faust infrastructure. This project explores using Haskell to construct DSP algorithms that can then be compiled by Faust into various targets (LLVM, C++, etc.).
+Haskell bindings to the C version of the libfaust [signal API](https://faustdoc.grame.fr/tutorials/signal-api/) (by Divit Mittal). Signal graphs are built in Haskell with wrappers for a subset of the signal constructors (numbers, inputs, arithmetic, delays, recursion, user interface items) and passed directly to libfaust without writing Faust source code. `compileDsp` turns the signals into an LLVM DSP factory, and `compileDspToCppSource` asks Faust for C++ source code. A Nix flake provides the development environment. The project is at an early stage: the README reports crashes with C++ generation and more complex graphs.
