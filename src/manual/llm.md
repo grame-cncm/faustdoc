@@ -318,6 +318,51 @@ and exit statuses:
   [user guide](https://github.com/grame-cncm/faust-rs/blob/main/docs/faustprobe-user-guide-en.md)
   describes every option.
 
+### In a browser
+
+The main entry of `@grame/faustprobe` holds the engine and every measure, with
+no Node dependency; only `@grame/faustprobe/node` adds the loading of libfaust
+from disk and the command. In a web page, build the compiler from
+[faustwasm](https://github.com/grame-cncm/faustwasm) and call the same
+functions as in Node:
+
+```js
+import { instantiateFaustModuleFromFile, LibFaust, FaustCompiler } from '@grame/faustwasm';
+import { ProbeCompiler, measure, runInMemory } from '@grame/faustprobe';
+
+const module = await instantiateFaustModuleFromFile('/libfaust-wasm/libfaust-wasm.js');
+const compiler = new ProbeCompiler(new FaustCompiler(new LibFaust(module)));
+
+// One measure: render offline, statistics and sound descriptors.
+const r = await measure(compiler, {
+  code: 'import("stdfaust.lib"); process = os.osc(hslider("freq",440,20,2000,1)) * 0.5;',
+  sampleRate: 48000,
+  frames: 96000,
+  set: { freq: 997 },
+  describe: 'lufs,true-peak',
+});
+r.stats.channels[0].rms;   // 0.3536
+r.describe.lufs;           // -9.03
+
+// Or the whole command line, over files held in memory.
+const run = await runInMemory(compiler,
+  ['--double', '-n', '4096', '--freqresp', '8:100:10000', '--format', 'json', 'lp.dsp'],
+  { 'lp.dsp': 'import("stdfaust.lib"); process = fi.lowpass(2, 1000);' });
+JSON.parse(run.stdout).freqresp;
+```
+
+The page serves the files of `@grame/faustwasm/libfaust-wasm/` (`.js`,
+`.wasm`, and the `.data` file that holds the Faust libraries), and a bundler or
+an import map resolves the package names. This is how a web IDE can check a
+program as an agent does, without a server.
+
+[faustprobe in the browser](https://sletz.github.io/faustprobe-web/)
+([source](https://github.com/sletz/faustprobe-web)) is a test page built this
+way, with an import map and no bundler. Write a program or pick an example, set
+its controls, then measure it and listen to the render, plot its frequency
+response, sweep a control, run the checks, draw its block diagrams, or type any
+`faustprobe` command.
+
 ## MCP and Interactive Sessions
 
 The Model Context Protocol (MCP) lets an LLM call tools instead of only
@@ -483,6 +528,49 @@ result. Examples include:
   parameter, sequencer, and code changes for live music performance. The author's
   [HANMAI-LIVE prototype sources](https://github.com/zmk5566/yet-another-vibe-performing)
   include the Python engine and eight Faust instruments.
+- [AutoReaper](https://github.com/onliner10/AutoReaper) by Mateusz Urban is a
+  Claude Code plugin for the [REAPER](https://www.reaper.fm) DAW. Claude reads
+  and edits the open project, and renders parts of it to measure them since it
+  cannot listen. When no installed plugin does the job, Claude writes the effect
+  in Faust; it runs in a CLAP plugin that embeds libfaust and stores the code in
+  the project, with a code editor that shows the compile errors on their lines.
+- [BlackDog](https://zer0state.com/products/blackdog.html), formerly
+  FaustCoder, by Zero State LLC is a work in progress: a small language model
+  specialized in writing, repairing, explaining and optimizing Faust programs.
+  Every candidate goes through the Faust compiler (faustwasm, cross-checked with
+  the native compiler) and through offline signal tests that reject silent, DC,
+  NaN or clipping output, checks planned to serve as the reward of a
+  reinforcement-learning phase. The harnesses are implemented; no model has
+  been trained yet.
+- [DSPCLAW](https://dspclaw.vercel.app/) by Li Xian
+  ([source](https://github.com/lmaxwell/dspclaw)) is a Faust programming
+  environment with an embedded agent, in the browser and as an Electron
+  application. The agent, driven by any OpenAI-, Anthropic- or compatible
+  model, writes and compiles Faust code with faustwasm, and the program appears
+  as a control surface played from MIDI, the computer keyboard or a WAV loop.
+- [gAIn FX](https://gainfx.app) by Chris Reedy is a commercial guitar
+  pedalboard for the Mac whose pedals are Faust programs: the player describes a
+  pedal, their own AI assistant writes the Faust code, and the app compiles it
+  with libfaust and LLVM, checks it for safety and runs it live. Pedals are
+  shared with their Faust source in a community inside the app.
+- [Pangea](https://pangea.audio) by Conduit AI
+  ([source](https://github.com/conduit-ai/pangea-desktop)) is a community where
+  music makers build audio plugins by describing them in plain words, audition
+  them on their own loop in the browser and push each version to their DAW. The
+  sound of every plugin is a Faust program, compiled to C++ and wrapped by a
+  JUCE shell into an Audio Unit and a VST3, polyphonic instruments included.
+- [SOTA DAW](https://github.com/Ezekeiel32/sotadaw) by Yeheskel Maor is a DAW
+  with a producer agent (Claude, GPT or OpenRouter models through MCP tools)
+  that arranges, mixes, renders and measures its own work, and proposes each
+  change as a git commit. Its instruments and effects are 134 Faust programs
+  compiled ahead of time to C++; an instrument the agent writes is compiled by
+  libfaust's interpreter backend when the song loads, and the compile errors are
+  fed back to the agent until it builds.
+
+The
+[AI-assisted Faust](https://faust.grame.fr/community/powered-by-faust/#ai-assisted-faust)
+section of the *Powered by Faust* page keeps this list up to date, with more
+details on each project.
 
 These projects are useful reference points for Faust because they show how LLMs
 can move beyond isolated code snippets into complete product workflows. They
