@@ -2485,6 +2485,9 @@ A exploratory project to wrap the Faust *interpreter* for use by python via the 
 #### [cyfaust](https://github.com/shakfu/cyfaust)
 A cython wrapper of the Faust interpreter and the RtAudio cross-platform audio driver, derived from the [faustlab](#faustlab) project. The objective is to end up with a minimal, modular, self-contained, cross-platform python3 extension.
 
+#### [nanofaust](https://github.com/shakfu/nanofaust)
+A minimal [nanobind](https://github.com/wjakob/nanobind) wrapper of the Faust LLVM backend, a sibling project of [cyfaust](#cyfaust), published on [PyPI](https://pypi.org/project/nanofaust) (`pip install nanofaust`, macOS and Linux). `libfaustwithllvm` is linked statically, so the wheel needs neither Faust nor LLVM at run time, and the Faust libraries are bundled. It compiles Faust code from a string, a `.dsp` file, LLVM bitcode or IR, or cached machine code, runs it on numpy arrays or any buffer-protocol object without copying, and exports the result as bitcode, IR, machine code or a native object file to link into a C program. It can also play a DSP on an audio device or from MIDI input, with polyphony, load sound files for the `soundfile` primitive, translate Faust to other languages and draw block diagrams.
+
 ### Rust tools 
 
 #### [rust-faust](https://github.com/Frando/rust-faust)
