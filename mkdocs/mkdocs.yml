@@ -112,7 +112,7 @@ extra:
         notes:
             'examples': index of all the examples
             'rsrc/examples.zip': all the example programs as .dsp files, in one archive
-            manual/llm.md: how to use LLMs and coding agents to write, check and debug Faust programs; the Faust agent kit (@grame/faust-mcp) and faustprobe
+            manual/llm.md: how to use LLMs and coding agents to write, check and debug Faust programs; the Faust agent kit (@grame/faust-mcp), faustprobe and faustcheck
             manual/options.md: every option of the faust command-line compiler, by category
             tutorials/basic-osc.md: writing a sine oscillator from first principles, with a phasor and a sine table
         optional: [Workshops]
