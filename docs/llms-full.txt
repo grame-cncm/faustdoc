@@ -11615,6 +11615,56 @@ its controls, then measure it and listen to the render, plot its frequency
 response, sweep a control, run the checks, draw its block diagrams, or type any
 `faustprobe` command.
 
+### Checking a whole project with faustcheck
+
+[faustcheck](https://github.com/grame-cncm/faustcheck) runs faustprobe over
+every program of a project, the same checks for each, and keeps the accepted
+deviations apart. It comes from the regression tests of the
+[Faust libraries](https://faustlibraries.grame.fr/contributing/), which use
+it, and serves the ports of instruments and effects to Faust as well. It is a
+Python package (numpy and one of the three faustprobes, of December 2026 or
+later):
+
+```sh
+python3 -m pip install faustcheck
+```
+
+A project lists its programs in a case file, `faustcheck.json`:
+
+```json
+{
+ "includes": ["dsp"],
+ "faustprobe": "any",
+ "cases": [{"dsp": "dsp/voice.dsp", "name": "voice"},
+           {"dsp": "dsp/effect.dsp", "name": "effect"}],
+ "baselines": {"long": "tests/long-baseline.json"}
+}
+```
+
+Each suite then renders every case, with the inputs at zero and every button
+and checkbox pressed for the first half of the render (a `gate` included):
+
+```sh
+python3 -m faustcheck extremes faustcheck.json  # every control at its bounds, all together then one at a time, 44.1 and 192 kHz
+python3 -m faustcheck reinit faustcheck.json    # a second init(), same rate and rate change: equal to a fresh instance
+python3 -m faustcheck long faustcheck.json      # 2 minutes at 192 kHz, single against double precision
+```
+
+`extremes` fails on a non-finite output or one that grows past 100 times the
+default peak; `long` looks, second by second, for non-finite samples, growth,
+subnormal outputs and a gap between single and double precision that grows.
+The exit status is the verdict, and `--json FILE` writes every run. A
+deviation that is understood and accepted goes into the suite's baseline with
+its reason, written by hand (`--write-baseline` records the current ones and
+marks the new reasons `TODO`); faustcheck then reports it as accepted, and
+names the entries no longer needed. An agent should fix what a suite finds
+before it thinks of the baseline, and never add an entry to silence a failure
+it caused.
+
+`"faustprobe"` picks the implementation: `c++`, `rust`, `typescript` or
+`any`. A program that uses `ondemand` needs faust-rs, which reads its
+controls too (`"options": {"extremes": {"faust": "faust-rs"}}`).
+
 ## MCP and Interactive Sessions
 
 The Model Context Protocol (MCP) lets an LLM call tools instead of only
@@ -11682,6 +11732,11 @@ Most of these checks can be run by the agent itself, with the
 | a rewrite that must not change the sound | `compare` | `--compare` |
 | CPU cost | | `--time` |
 | block diagrams | `diagram` | `--svg` |
+
+For a library or a port with many programs,
+[faustcheck](#checking-a-whole-project-with-faustcheck) runs the extreme
+values, a second `init()` and two-minute renders in single and double
+precision over all of them, from one case file.
 
 For nontrivial patches, ask the LLM to explain the signal graph in terms of
 Faust's five composition operators:
@@ -11860,6 +11915,10 @@ diagrams, listen critically, and keep human review in the loop.
   `@grame/faust-mcp` and its skills.
 - [`@grame/faustprobe`](https://github.com/grame-cncm/faustprobe), the offline
   probe, and its C++ and Rust implementations.
+- [faustcheck](https://github.com/grame-cncm/faustcheck) (on
+  [PyPI](https://pypi.org/project/faustcheck/)), the checks of a whole project
+  on faustprobe, and its
+  [porting method](https://github.com/grame-cncm/faustcheck/blob/main/docs/porting-method.md).
 - [faustbrowser-mcp](https://github.com/grame-cncm/faustbrowser-mcp), for
   browser-based MCP compilation, inspection, and control.
 - [faustcode](https://github.com/orlarey/faustcode), another more sophisticated browser-based MCP compilation, inspection, and control tool.

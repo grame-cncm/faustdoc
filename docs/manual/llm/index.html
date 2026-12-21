@@ -360,6 +360,10 @@
               <ul class="nav flex-column">
               </ul>
             </li>
+            <li class="nav-item" data-level="3"><a href="#checking-a-whole-project-with-faustcheck" class="nav-link">Checking a whole project with faustcheck</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
               </ul>
             </li>
             <li class="nav-item" data-level="2"><a href="#mcp-and-interactive-sessions" class="nav-link">MCP and Interactive Sessions</a>
@@ -690,6 +694,44 @@ way, with an import map and no bundler. Write a program or pick an example, set
 its controls, then measure it and listen to the render, plot its frequency
 response, sweep a control, run the checks, draw its block diagrams, or type any
 <code>faustprobe</code> command.</p>
+<h3 id="checking-a-whole-project-with-faustcheck">Checking a whole project with faustcheck</h3>
+<p><a href="https://github.com/grame-cncm/faustcheck">faustcheck</a> runs faustprobe over
+every program of a project, the same checks for each, and keeps the accepted
+deviations apart. It comes from the regression tests of the
+<a href="https://faustlibraries.grame.fr/contributing/">Faust libraries</a>, which use
+it, and serves the ports of instruments and effects to Faust as well. It is a
+Python package (numpy and one of the three faustprobes, of December 2026 or
+later):</p>
+<pre><code class="language-sh">python3 -m pip install faustcheck
+</code></pre>
+<p>A project lists its programs in a case file, <code>faustcheck.json</code>:</p>
+<pre><code class="language-json">{
+ &quot;includes&quot;: [&quot;dsp&quot;],
+ &quot;faustprobe&quot;: &quot;any&quot;,
+ &quot;cases&quot;: [{&quot;dsp&quot;: &quot;dsp/voice.dsp&quot;, &quot;name&quot;: &quot;voice&quot;},
+           {&quot;dsp&quot;: &quot;dsp/effect.dsp&quot;, &quot;name&quot;: &quot;effect&quot;}],
+ &quot;baselines&quot;: {&quot;long&quot;: &quot;tests/long-baseline.json&quot;}
+}
+</code></pre>
+<p>Each suite then renders every case, with the inputs at zero and every button
+and checkbox pressed for the first half of the render (a <code>gate</code> included):</p>
+<pre><code class="language-sh">python3 -m faustcheck extremes faustcheck.json  # every control at its bounds, all together then one at a time, 44.1 and 192 kHz
+python3 -m faustcheck reinit faustcheck.json    # a second init(), same rate and rate change: equal to a fresh instance
+python3 -m faustcheck long faustcheck.json      # 2 minutes at 192 kHz, single against double precision
+</code></pre>
+<p><code>extremes</code> fails on a non-finite output or one that grows past 100 times the
+default peak; <code>long</code> looks, second by second, for non-finite samples, growth,
+subnormal outputs and a gap between single and double precision that grows.
+The exit status is the verdict, and <code>--json FILE</code> writes every run. A
+deviation that is understood and accepted goes into the suite's baseline with
+its reason, written by hand (<code>--write-baseline</code> records the current ones and
+marks the new reasons <code>TODO</code>); faustcheck then reports it as accepted, and
+names the entries no longer needed. An agent should fix what a suite finds
+before it thinks of the baseline, and never add an entry to silence a failure
+it caused.</p>
+<p><code>"faustprobe"</code> picks the implementation: <code>c++</code>, <code>rust</code>, <code>typescript</code> or
+<code>any</code>. A program that uses <code>ondemand</code> needs faust-rs, which reads its
+controls too (<code>"options": {"extremes": {"faust": "faust-rs"}}</code>).</p>
 <h2 id="mcp-and-interactive-sessions">MCP and Interactive Sessions</h2>
 <p>The Model Context Protocol (MCP) lets an LLM call tools instead of only
 generating text. For Faust, MCP tools can:</p>
@@ -794,6 +836,10 @@ the result and to play it.</p>
 </tr>
 </tbody>
 </table>
+<p>For a library or a port with many programs,
+<a href="#checking-a-whole-project-with-faustcheck">faustcheck</a> runs the extreme
+values, a second <code>init()</code> and two-minute renders in single and double
+precision over all of them, from one case file.</p>
 <p>For nontrivial patches, ask the LLM to explain the signal graph in terms of
 Faust's five composition operators:</p>
 <pre><code class="language-text">~   feedback
@@ -944,6 +990,10 @@ diagrams, listen critically, and keep human review in the loop.</p>
   <code>@grame/faust-mcp</code> and its skills.</li>
 <li><a href="https://github.com/grame-cncm/faustprobe"><code>@grame/faustprobe</code></a>, the offline
   probe, and its C++ and Rust implementations.</li>
+<li><a href="https://github.com/grame-cncm/faustcheck">faustcheck</a> (on
+  <a href="https://pypi.org/project/faustcheck/">PyPI</a>), the checks of a whole project
+  on faustprobe, and its
+  <a href="https://github.com/grame-cncm/faustcheck/blob/main/docs/porting-method.md">porting method</a>.</li>
 <li><a href="https://github.com/grame-cncm/faustbrowser-mcp">faustbrowser-mcp</a>, for
   browser-based MCP compilation, inspection, and control.</li>
 <li><a href="https://github.com/orlarey/faustcode">faustcode</a>, another more sophisticated browser-based MCP compilation, inspection, and control tool.</li>
