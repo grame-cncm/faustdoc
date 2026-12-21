@@ -453,7 +453,7 @@
 <p>creating signal outputs using the signal API, progressively building more complex expressions by combining simpler ones</p>
 </li>
 <li>
-<p>compiling the list of outputs using the <code>createCPPDSPFactoryFromSignals</code> function to create a DSP factory (or <a href="#using-the-generated-code">createDSPFactoryFromSignals</a> to generate an LLVM embedding factory, or <a href="#using-the-generated-code">createInterpreterDSPFactoryFromSignals</a> to generate an Interpreter embedding factory)</p>
+<p>compiling the list of outputs using the <code>createSourceFromSignals</code> function to generate the C++ code (or <a href="#using-the-generated-code">createDSPFactoryFromSignals</a> to generate an LLVM embedding factory, or <a href="#using-the-generated-code">createInterpreterDSPFactoryFromSignals</a> to generate an Interpreter embedding factory)</p>
 </li>
 <li>
 <p>finally destroying the compilation context using the <code>destroyLibContext</code> function</p>
@@ -461,22 +461,22 @@
 </ul>
 <p>The DSP factories allow the creation of DSP instances, to be used with audio and UI architecture files, <em>outside of the compilation process itself</em>. The DSP instances and factory will finally have to be deallocated when they are no longer used.</p>
 <h3 id="tools">Tools</h3>
-<p>Let's first define a <code>compile</code> function, which uses the <code>createCPPDSPFactoryFromSignals</code> function and prints the generated C++ class:</p>
+<p>Let's first define a <code>compile</code> function, which uses the <code>createSourceFromSignals</code> function and prints the generated C++ class:</p>
 <pre><code class="language-C++">static void compile(const string&amp; name, 
                     tvec signals, 
                     int argc = 0, 
                     const char* argv[] = nullptr)
 {
     string error_msg;
-    dsp_factory_base* factory = createCPPDSPFactoryFromSignals(name, 
-                                                              signals, 
-                                                              argc, 
-                                                              argv, 
-                                                              error_msg);
-    if (factory) {
+    string source = createSourceFromSignals(name,
+                                            signals,
+                                            &quot;cpp&quot;,
+                                            argc,
+                                            argv,
+                                            error_msg);
+    if (source != &quot;&quot;) {
         // Print the C++ class
-        factory-&gt;write(&amp;cout);
-        delete(factory);
+        cout &lt;&lt; source;
     } else {
         cerr &lt;&lt; error_msg;
     }
@@ -621,7 +621,8 @@ process = _ <: @(+(0.5), 500), @(*(1.5), 3000);
     signals.push_back(sigDelay(sigMul(in1, sigReal(1.5)), sigInt(3000)));
 
     // Vector compilation
-    compile(&quot;test5&quot;, signals, 3, (const char* []){ &quot;-vec&quot;, &quot;-lv&quot;, &quot;1&quot; });
+    const char* argv[] = { &quot;-vec&quot;, &quot;-lv&quot;, &quot;1&quot; };
+    compile(&quot;test5&quot;, signals, 3, argv);
 
     destroyLibContext();
 }
@@ -717,7 +718,7 @@ process = _ <: @(500) + 0.5, @(3000) * 1.5;
     COMPILER
     (
         tvec signals;
-        Signal s1 = sigAdd(sigDelay(sigInput(0), sigInt(500)), sigReal(0.5))
+        Signal s1 = sigAdd(sigDelay(sigInput(0), sigInt(500)), sigReal(0.5));
         signals.push_back(s1);
         signals.push_back(s1);
 
@@ -884,11 +885,12 @@ process = + ~ _;
 {
     COMPILER
     (
-        tvec signals;
         Signal in1 = sigInput(0);
-        signals.push_back(sigRecursionN(sigAdd(sigSelfN(0), in1)));
+        tvec ins;
+        ins.push_back(sigAdd(sigSelfN(0), in1));
+        tvec outs = sigRecursionN(ins);
 
-        compile(&quot;test10&quot;, signals);
+        compile(&quot;test10&quot;, outs);
     )
 }
 </code></pre>
@@ -1351,7 +1353,7 @@ deleteDSPFactory(factory);
 <pre><code class="language-C++">string error_msg;
 interpreter_dsp_factory* factory = createInterpreterDSPFactoryFromSignals(&quot;FaustDSP&quot;, 
                                                                           signals, 0, 
-                                                                          nullptr, &quot;&quot;, 
+                                                                          nullptr,
                                                                           error_msg);
 // Check factory
 dsp* dsp = factory-&gt;createDSPInstance();

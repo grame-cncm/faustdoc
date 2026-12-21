@@ -457,7 +457,7 @@
 <p>creating a box expression using the box API, progressively building more complex expressions by combining simpler ones</p>
 </li>
 <li>
-<p>compiling the box expression using the <code>createCPPDSPFactoryFromBoxes</code> function to create a DSP factory (or <a href="#using-the-generated-code">createDSPFactoryFromBoxes</a> to generate an LLVM embedding factory, or <a href="#using-the-generated-code">createInterpreterDSPFactoryFromBoxes</a> to generate an Interpreter embedding factory)</p>
+<p>compiling the box expression using the <code>createSourceFromBoxes</code> function to generate the C++ code (or <a href="#using-the-generated-code">createDSPFactoryFromBoxes</a> to generate an LLVM embedding factory, or <a href="#using-the-generated-code">createInterpreterDSPFactoryFromBoxes</a> to generate an Interpreter embedding factory)</p>
 </li>
 <li>
 <p>finally destroying the compilation context using the <code>destroyLibContext</code> function</p>
@@ -465,22 +465,22 @@
 </ul>
 <p>The DSP factories allow the creation of DSP instances, to be used with audio and UI architecture files, <em>outside of the compilation process itself</em>. The DSP instances and factory will finally have to be deallocated when they are no longer used.</p>
 <h3 id="tools">Tools</h3>
-<p>Let's first define a <code>compile</code> function, which uses the <code>createCPPDSPFactoryFromBoxes</code> function and prints the generated C++ class:</p>
+<p>Let's first define a <code>compile</code> function, which uses the <code>createSourceFromBoxes</code> function and prints the generated C++ class:</p>
 <pre><code class="language-C++">static void compile(const string&amp; name, 
-                    tvec signals, 
+                    Box box,
                     int argc = 0, 
                     const char* argv[] = nullptr)
 {
     string error_msg;
-    dsp_factory_base* factory = createCPPDSPFactoryFromBoxes(name, 
-                                                             signals, 
-                                                             argc, 
-                                                             argv, 
-                                                             error_msg);
-    if (factory) {
+    string source = createSourceFromBoxes(name,
+                                          box,
+                                          &quot;cpp&quot;,
+                                          argc,
+                                          argv,
+                                          error_msg);
+    if (source != &quot;&quot;) {
         // Print the C++ class
-        factory-&gt;write(&amp;cout);
-        delete(factory);
+        cout &lt;&lt; source;
     } else {
         cerr &lt;&lt; error_msg;
     }
@@ -620,7 +620,8 @@ process = @(_,7);
     createLibContext();
     Box box = boxDelay(boxWire(), boxInt(7));
 
-    compile(&quot;test7&quot;, box, 3, (const char* []){ &quot;-vec&quot;, &quot;-lv&quot;, &quot;1&quot; });
+    const char* argv[] = { &quot;-vec&quot;, &quot;-lv&quot;, &quot;1&quot; };
+    compile(&quot;test7&quot;, box, 3, argv);
     destroyLibContext();
 }
 </code></pre>
@@ -709,7 +710,7 @@ process = _ <: @(500) + 0.5, @(3000) * 1.5;
         Box b1 = boxAdd(boxDelay(boxWire(), boxReal(500)), boxReal(0.5));
         Box box = boxPar(b1, b1);
 
-        compile(&quot;equivalent1&quot;, signals);
+        compile(&quot;equivalent1&quot;, box);
     )
 }
 </code></pre>
@@ -958,7 +959,7 @@ process = 10,1,int(_) : rdtable;
     (
         Box box = boxReadOnlyTable(boxInt(10), boxInt(1), boxIntCast(boxWire()));
 
-        compile(&quot;test20&quot;, signals);
+        compile(&quot;test20&quot;, box);
     )
 }
 </code></pre>
@@ -1014,7 +1015,7 @@ process = 10,1,int(_),int(_),int(_) : rwtable;
                                     boxIntCast(boxWire()), 
                                     boxIntCast(boxWire()));
 
-        compile(&quot;test21&quot;, signals);
+        compile(&quot;test21&quot;, box);
     )
 }
 </code></pre>
@@ -1147,8 +1148,8 @@ process = 0,0 : soundfile("sound[url:{'tango.wav'}]", 1);
 }
 </code></pre>
 <h4 id="using-the-dsptoboxes-function">Using the DSPToBoxes function</h4>
-<p>Complete DSP programs can be compiled to boxes using the <code>DSPToBoxes</code> function, which takes a DSP program as a string, and returns the number of inputs/outputs and the created box:</p>
-<pre><code class="language-C++">static void test25(int argc, char* argv[])
+<p>Complete DSP programs can be compiled to boxes using the <code>DSPToBoxes</code> function, which takes a name and a DSP program as strings, and returns the number of inputs/outputs and the created box:</p>
+<pre><code class="language-C++">static void test25()
 {
     createLibContext();
     {
@@ -1157,13 +1158,17 @@ process = 0,0 : soundfile("sound[url:{'tango.wav'}]", 1);
         string error_msg;
 
         // Create the oscillator
-        Box osc = DSPToBoxes(&quot;import(\&quot;stdfaust.lib\&quot;); process = os.osc(440);&quot;, argc, (const char**)argv, &amp;inputs, &amp;outputs, error_msg);
+        Box osc = DSPToBoxes(&quot;FaustDSP&quot;, &quot;import(\&quot;stdfaust.lib\&quot;); process = os.osc(440);&quot;, 0, nullptr, &amp;inputs, &amp;outputs, error_msg);
+        if (!osc) {
+            cerr &lt;&lt; error_msg;
+            destroyLibContext();
+            return;
+        }
 
         // Compile it
-        dsp_factory_base* factory = createCPPDSPFactoryFromBoxes(&quot;FaustDSP&quot;, osc, argc, (const char**)argv, error_msg);
-        if (factory) {
-            factory-&gt;write(&amp;cout);
-            delete(factory);
+        string source = createSourceFromBoxes(&quot;FaustDSP&quot;, osc, &quot;cpp&quot;, 0, nullptr, error_msg);
+        if (source != &quot;&quot;) {
+            cout &lt;&lt; source;
         } else {
             cerr &lt;&lt; error_msg;
         }
@@ -1172,7 +1177,7 @@ process = 0,0 : soundfile("sound[url:{'tango.wav'}]", 1);
 }
 </code></pre>
 <p>The resulting box expression can possibly be reused in a more complex construction, as in the following example, where a filter is created using the <code>DSPToBoxes</code> function, then called with a slider to control its frequency, and the actual input:</p>
-<pre><code class="language-C++">static void test26(int argc, char* argv[])
+<pre><code class="language-C++">static void test26()
 {
     createLibContext();
     {
@@ -1181,7 +1186,12 @@ process = 0,0 : soundfile("sound[url:{'tango.wav'}]", 1);
         string error_msg;
 
         // Create the filter without parameter
-        Box filter = DSPToBoxes(&quot;import(\&quot;stdfaust.lib\&quot;); process = fi.lowpass(5);&quot;, argc, (const char**)argv, &amp;inputs, &amp;outputs, error_msg);
+        Box filter = DSPToBoxes(&quot;FaustDSP&quot;, &quot;import(\&quot;stdfaust.lib\&quot;); process = fi.lowpass(5);&quot;, 0, nullptr, &amp;inputs, &amp;outputs, error_msg);
+        if (!filter) {
+            cerr &lt;&lt; error_msg;
+            destroyLibContext();
+            return;
+        }
 
         // Create the filter parameters and connect
         Box cutoff = boxHSlider(&quot;cutoff&quot;, boxReal(300), boxReal(100), boxReal(2000), boxReal(0.01));
@@ -1191,10 +1201,10 @@ process = 0,0 : soundfile("sound[url:{'tango.wav'}]", 1);
         bool res = getBoxType(filteredInput, &amp;inputs, &amp;outputs);
         std::cout &lt;&lt; &quot;getBoxType inputs: &quot; &lt;&lt; inputs &lt;&lt; &quot; outputs: &quot; &lt;&lt; outputs &lt;&lt; std::endl;
 
-        dsp_factory_base* factory = createCPPDSPFactoryFromBoxes(&quot;FaustDSP&quot;, filteredInput, argc, (const char**)argv, error_msg);
-        if (factory) {
-            factory-&gt;write(&amp;cout);
-            delete(factory);
+        // Compile it
+        string source = createSourceFromBoxes(&quot;FaustDSP&quot;, filteredInput, &quot;cpp&quot;, 0, nullptr, error_msg);
+        if (source != &quot;&quot;) {
+            cout &lt;&lt; source;
         } else {
             cerr &lt;&lt; error_msg;
         }
@@ -1325,7 +1335,7 @@ deleteDSPFactory(factory);
 <pre><code class="language-C++">string error_msg;
 interpreter_dsp_factory* factory = createInterpreterDSPFactoryFromBoxes(&quot;FaustDSP&quot;, 
                                                                          box, 0, 
-                                                                         nullptr, &quot;&quot;, 
+                                                                         nullptr,
                                                                          error_msg);
 // Check factory
 dsp* dsp = factory-&gt;createDSPInstance();

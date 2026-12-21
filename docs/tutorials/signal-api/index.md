@@ -36,7 +36,7 @@ To use the signal API, the following steps must be taken:
 
 - creating signal outputs using the signal API, progressively building more complex expressions by combining simpler ones
 
-- compiling the list of outputs using the `createCPPDSPFactoryFromSignals` function to create a DSP factory (or [createDSPFactoryFromSignals](#using-the-generated-code) to generate an LLVM embedding factory, or [createInterpreterDSPFactoryFromSignals](#using-the-generated-code) to generate an Interpreter embedding factory)
+- compiling the list of outputs using the `createSourceFromSignals` function to generate the C++ code (or [createDSPFactoryFromSignals](#using-the-generated-code) to generate an LLVM embedding factory, or [createInterpreterDSPFactoryFromSignals](#using-the-generated-code) to generate an Interpreter embedding factory)
 
 - finally destroying the compilation context using the `destroyLibContext` function
 
@@ -44,7 +44,7 @@ The DSP factories allow the creation of DSP instances, to be used with audio and
 
 ### Tools
 
-Let's first define a `compile` function, which uses the `createCPPDSPFactoryFromSignals` function and prints the generated C++ class:
+Let's first define a `compile` function, which uses the `createSourceFromSignals` function and prints the generated C++ class:
 
 ```C++
 static void compile(const string& name, 
@@ -53,15 +53,15 @@ static void compile(const string& name,
                     const char* argv[] = nullptr)
 {
     string error_msg;
-    dsp_factory_base* factory = createCPPDSPFactoryFromSignals(name, 
-                                                              signals, 
-                                                              argc, 
-                                                              argv, 
-                                                              error_msg);
-    if (factory) {
-      	// Print the C++ class
-        factory->write(&cout);
-        delete(factory);
+    string source = createSourceFromSignals(name,
+                                            signals,
+                                            "cpp",
+                                            argc,
+                                            argv,
+                                            error_msg);
+    if (source != "") {
+        // Print the C++ class
+        cout << source;
     } else {
         cerr << error_msg;
     }
@@ -215,7 +215,8 @@ static void test5()
     signals.push_back(sigDelay(sigMul(in1, sigReal(1.5)), sigInt(3000)));
     
     // Vector compilation
-    compile("test5", signals, 3, (const char* []){ "-vec", "-lv", "1" });
+    const char* argv[] = { "-vec", "-lv", "1" };
+    compile("test5", signals, 3, argv);
 
     destroyLibContext();
 }
@@ -317,7 +318,7 @@ static void equivalent1()
     COMPILER
     (
         tvec signals;
-        Signal s1 = sigAdd(sigDelay(sigInput(0), sigInt(500)), sigReal(0.5))
+        Signal s1 = sigAdd(sigDelay(sigInput(0), sigInt(500)), sigReal(0.5));
         signals.push_back(s1);
         signals.push_back(s1);
      
@@ -493,11 +494,12 @@ static void test10bis()
 {
     COMPILER
     (
-        tvec signals;
         Signal in1 = sigInput(0);
-        signals.push_back(sigRecursionN(sigAdd(sigSelfN(0), in1)));
+        tvec ins;
+        ins.push_back(sigAdd(sigSelfN(0), in1));
+        tvec outs = sigRecursionN(ins);
 
-        compile("test10", signals);
+        compile("test10", outs);
     )
 }
 ```
@@ -990,7 +992,7 @@ The Interpreter backend can be used with `createInterpreterDSPFactoryFromSignals
 string error_msg;
 interpreter_dsp_factory* factory = createInterpreterDSPFactoryFromSignals("FaustDSP", 
                                                                           signals, 0, 
-                                                                          nullptr, "", 
+                                                                          nullptr,
                                                                           error_msg);
 // Check factory
 dsp* dsp = factory->createDSPInstance();
