@@ -713,14 +713,15 @@ later):</p>
  &quot;baselines&quot;: {&quot;long&quot;: &quot;tests/long-baseline.json&quot;}
 }
 </code></pre>
-<p>Each suite then renders every case, with the inputs at zero (<code>sr</code> excepted)
-and every button and checkbox pressed for the first half of the render (a
-<code>gate</code> included):</p>
+<p>Each suite then renders every case, with the inputs at zero (<code>sr</code> and
+<code>precision</code> excepted) and every button and checkbox pressed for the first
+half of the render (a <code>gate</code> included):</p>
 <pre><code class="language-sh">python3 -m faustcheck extremes faustcheck.json  # every control at its bounds, all together then one at a time, 44.1 and 192 kHz
 python3 -m faustcheck jumps faustcheck.json     # the controls jumping between their bounds during the render, all together then one at a time
 python3 -m faustcheck reinit faustcheck.json    # a second init(), same rate and rate change: equal to a fresh instance
 python3 -m faustcheck long faustcheck.json      # 2 minutes at 192 kHz, single against double precision
 python3 -m faustcheck sr faustcheck.json        # the same sound at 44.1, 96 and 192 kHz
+python3 -m faustcheck precision faustcheck.json # single against double precision, 44.1 to 192 kHz
 </code></pre>
 <p><code>extremes</code> fails on a non-finite output or one that grows past 100 times the
 default peak; <code>jumps</code> moves the controls at every eighth of the render, from
@@ -738,7 +739,16 @@ noise is another sequence at each rate, <code>sr</code> replaces <code>no.noise<
 <code>no.multinoise</code> by sums of 120 sines, the same signal at every rate, and
 feeds the inputs another such sum (<code>--noise keep</code>, <code>--input zero</code> turn this
 off). A port that keeps a rate-dependent filter of its original accepts the
-deviation in the baseline, with that reason.
+deviation in the baseline, with that reason. <code>precision</code> renders one second
+in single and in double precision at 44.1, 48, 88.2, 96, 176.4 and 192 kHz,
+the inputs fed as in <code>sr</code>, and fails on an output that is not finite or
+when the RMS levels of an output in the two precisions differ by more than
+1e-3: what a plugin or a web page computing in float loses against double,
+such as a direct-form filter whose poles near 1 move when rounded to float
+(<code>fi.tf2</code> with a pole 1e-4 from 1 is 43 % off); a slow phase drift leaves
+the level alone, so oscillators pass. Its baseline lists the cases whose
+outputs differ by definition, the rates where single precision may be
+non-finite, and the worst level gap accepted for a case.
 The exit status is the verdict, and <code>--json FILE</code> writes every run. A
 deviation that is understood and accepted goes into the suite's baseline with
 its reason, written by hand (<code>--write-baseline</code> records the current ones and
@@ -752,7 +762,7 @@ controls too (<code>"options": {"extremes": {"faust": "faust-rs"}}</code>). <cod
 compiles a program once per control; for one with hundreds of controls,
 <code>--together</code>, or <code>"options": {"jumps": {"alone": false}}</code> in its case, keeps
 only the run where they all jump together. <code>jumps</code> needs faustcheck 0.2,
-<code>sr</code> 0.3.</p>
+<code>sr</code> 0.3, <code>precision</code> 0.4.</p>
 <h2 id="mcp-and-interactive-sessions">MCP and Interactive Sessions</h2>
 <p>The Model Context Protocol (MCP) lets an LLM call tools instead of only
 generating text. For Faust, MCP tools can:</p>
@@ -860,8 +870,9 @@ the result and to play it.</p>
 <p>For a library or a port with many programs,
 <a href="#checking-a-whole-project-with-faustcheck">faustcheck</a> runs the extreme
 values, the controls jumping between them, a second <code>init()</code>, two-minute
-renders in single and double precision and the same sound at 44.1, 96 and
-192 kHz over all of them, from one case file.</p>
+renders in single and double precision, the same sound at 44.1, 96 and
+192 kHz and single against double precision at six rates over all of them,
+from one case file.</p>
 <p>For nontrivial patches, ask the LLM to explain the signal graph in terms of
 Faust's five composition operators:</p>
 <pre><code class="language-text">~   feedback

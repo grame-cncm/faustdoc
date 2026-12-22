@@ -11641,9 +11641,9 @@ A project lists its programs in a case file, `faustcheck.json`:
 }
 ```
 
-Each suite then renders every case, with the inputs at zero (`sr` excepted)
-and every button and checkbox pressed for the first half of the render (a
-`gate` included):
+Each suite then renders every case, with the inputs at zero (`sr` and
+`precision` excepted) and every button and checkbox pressed for the first
+half of the render (a `gate` included):
 
 ```sh
 python3 -m faustcheck extremes faustcheck.json  # every control at its bounds, all together then one at a time, 44.1 and 192 kHz
@@ -11651,6 +11651,7 @@ python3 -m faustcheck jumps faustcheck.json     # the controls jumping between t
 python3 -m faustcheck reinit faustcheck.json    # a second init(), same rate and rate change: equal to a fresh instance
 python3 -m faustcheck long faustcheck.json      # 2 minutes at 192 kHz, single against double precision
 python3 -m faustcheck sr faustcheck.json        # the same sound at 44.1, 96 and 192 kHz
+python3 -m faustcheck precision faustcheck.json # single against double precision, 44.1 to 192 kHz
 ```
 
 `extremes` fails on a non-finite output or one that grows past 100 times the
@@ -11669,7 +11670,16 @@ noise is another sequence at each rate, `sr` replaces `no.noise` and
 `no.multinoise` by sums of 120 sines, the same signal at every rate, and
 feeds the inputs another such sum (`--noise keep`, `--input zero` turn this
 off). A port that keeps a rate-dependent filter of its original accepts the
-deviation in the baseline, with that reason.
+deviation in the baseline, with that reason. `precision` renders one second
+in single and in double precision at 44.1, 48, 88.2, 96, 176.4 and 192 kHz,
+the inputs fed as in `sr`, and fails on an output that is not finite or
+when the RMS levels of an output in the two precisions differ by more than
+1e-3: what a plugin or a web page computing in float loses against double,
+such as a direct-form filter whose poles near 1 move when rounded to float
+(`fi.tf2` with a pole 1e-4 from 1 is 43 % off); a slow phase drift leaves
+the level alone, so oscillators pass. Its baseline lists the cases whose
+outputs differ by definition, the rates where single precision may be
+non-finite, and the worst level gap accepted for a case.
 The exit status is the verdict, and `--json FILE` writes every run. A
 deviation that is understood and accepted goes into the suite's baseline with
 its reason, written by hand (`--write-baseline` records the current ones and
@@ -11684,7 +11694,7 @@ controls too (`"options": {"extremes": {"faust": "faust-rs"}}`). `jumps`
 compiles a program once per control; for one with hundreds of controls,
 `--together`, or `"options": {"jumps": {"alone": false}}` in its case, keeps
 only the run where they all jump together. `jumps` needs faustcheck 0.2,
-`sr` 0.3.
+`sr` 0.3, `precision` 0.4.
 
 ## MCP and Interactive Sessions
 
@@ -11757,8 +11767,9 @@ Most of these checks can be run by the agent itself, with the
 For a library or a port with many programs,
 [faustcheck](#checking-a-whole-project-with-faustcheck) runs the extreme
 values, the controls jumping between them, a second `init()`, two-minute
-renders in single and double precision and the same sound at 44.1, 96 and
-192 kHz over all of them, from one case file.
+renders in single and double precision, the same sound at 44.1, 96 and
+192 kHz and single against double precision at six rates over all of them,
+from one case file.
 
 For nontrivial patches, ask the LLM to explain the signal graph in terms of
 Faust's five composition operators:
