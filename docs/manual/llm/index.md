@@ -394,13 +394,19 @@ and checkbox pressed for the first half of the render (a `gate` included):
 
 ```sh
 python3 -m faustcheck extremes faustcheck.json  # every control at its bounds, all together then one at a time, 44.1 and 192 kHz
+python3 -m faustcheck jumps faustcheck.json     # the controls jumping between their bounds during the render, all together then one at a time
 python3 -m faustcheck reinit faustcheck.json    # a second init(), same rate and rate change: equal to a fresh instance
 python3 -m faustcheck long faustcheck.json      # 2 minutes at 192 kHz, single against double precision
 ```
 
 `extremes` fails on a non-finite output or one that grows past 100 times the
-default peak; `long` looks, second by second, for non-finite samples, growth,
-subnormal outputs and a gap between single and double precision that grows.
+default peak; `jumps` moves the controls at every eighth of the render, from
+their minimum to their maximum and back, and fails on a non-finite output or
+one that grows past 100 times the largest peak held at a bound, naming the
+segment where it happened: what a filter's state or a smoother does when a
+control jumps, which `extremes` cannot see; `long` looks, second by second,
+for non-finite samples, growth, subnormal outputs and a gap between single
+and double precision that grows.
 The exit status is the verdict, and `--json FILE` writes every run. A
 deviation that is understood and accepted goes into the suite's baseline with
 its reason, written by hand (`--write-baseline` records the current ones and
@@ -411,7 +417,10 @@ it caused.
 
 `"faustprobe"` picks the implementation: `c++`, `rust`, `typescript` or
 `any`. A program that uses `ondemand` needs faust-rs, which reads its
-controls too (`"options": {"extremes": {"faust": "faust-rs"}}`).
+controls too (`"options": {"extremes": {"faust": "faust-rs"}}`). `jumps`
+compiles a program once per control; for one with hundreds of controls,
+`--together`, or `"options": {"jumps": {"alone": false}}` in its case, keeps
+only the run where they all jump together. `jumps` needs faustcheck 0.2.
 
 ## MCP and Interactive Sessions
 
@@ -483,8 +492,8 @@ Most of these checks can be run by the agent itself, with the
 
 For a library or a port with many programs,
 [faustcheck](#checking-a-whole-project-with-faustcheck) runs the extreme
-values, a second `init()` and two-minute renders in single and double
-precision over all of them, from one case file.
+values, the controls jumping between them, a second `init()` and two-minute
+renders in single and double precision over all of them, from one case file.
 
 For nontrivial patches, ask the LLM to explain the signal graph in terms of
 Faust's five composition operators:

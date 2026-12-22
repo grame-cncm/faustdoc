@@ -716,12 +716,18 @@ later):</p>
 <p>Each suite then renders every case, with the inputs at zero and every button
 and checkbox pressed for the first half of the render (a <code>gate</code> included):</p>
 <pre><code class="language-sh">python3 -m faustcheck extremes faustcheck.json  # every control at its bounds, all together then one at a time, 44.1 and 192 kHz
+python3 -m faustcheck jumps faustcheck.json     # the controls jumping between their bounds during the render, all together then one at a time
 python3 -m faustcheck reinit faustcheck.json    # a second init(), same rate and rate change: equal to a fresh instance
 python3 -m faustcheck long faustcheck.json      # 2 minutes at 192 kHz, single against double precision
 </code></pre>
 <p><code>extremes</code> fails on a non-finite output or one that grows past 100 times the
-default peak; <code>long</code> looks, second by second, for non-finite samples, growth,
-subnormal outputs and a gap between single and double precision that grows.
+default peak; <code>jumps</code> moves the controls at every eighth of the render, from
+their minimum to their maximum and back, and fails on a non-finite output or
+one that grows past 100 times the largest peak held at a bound, naming the
+segment where it happened: what a filter's state or a smoother does when a
+control jumps, which <code>extremes</code> cannot see; <code>long</code> looks, second by second,
+for non-finite samples, growth, subnormal outputs and a gap between single
+and double precision that grows.
 The exit status is the verdict, and <code>--json FILE</code> writes every run. A
 deviation that is understood and accepted goes into the suite's baseline with
 its reason, written by hand (<code>--write-baseline</code> records the current ones and
@@ -731,7 +737,10 @@ before it thinks of the baseline, and never add an entry to silence a failure
 it caused.</p>
 <p><code>"faustprobe"</code> picks the implementation: <code>c++</code>, <code>rust</code>, <code>typescript</code> or
 <code>any</code>. A program that uses <code>ondemand</code> needs faust-rs, which reads its
-controls too (<code>"options": {"extremes": {"faust": "faust-rs"}}</code>).</p>
+controls too (<code>"options": {"extremes": {"faust": "faust-rs"}}</code>). <code>jumps</code>
+compiles a program once per control; for one with hundreds of controls,
+<code>--together</code>, or <code>"options": {"jumps": {"alone": false}}</code> in its case, keeps
+only the run where they all jump together. <code>jumps</code> needs faustcheck 0.2.</p>
 <h2 id="mcp-and-interactive-sessions">MCP and Interactive Sessions</h2>
 <p>The Model Context Protocol (MCP) lets an LLM call tools instead of only
 generating text. For Faust, MCP tools can:</p>
@@ -838,8 +847,8 @@ the result and to play it.</p>
 </table>
 <p>For a library or a port with many programs,
 <a href="#checking-a-whole-project-with-faustcheck">faustcheck</a> runs the extreme
-values, a second <code>init()</code> and two-minute renders in single and double
-precision over all of them, from one case file.</p>
+values, the controls jumping between them, a second <code>init()</code> and two-minute
+renders in single and double precision over all of them, from one case file.</p>
 <p>For nontrivial patches, ask the LLM to explain the signal graph in terms of
 Faust's five composition operators:</p>
 <pre><code class="language-text">~   feedback
