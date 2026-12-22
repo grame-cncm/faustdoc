@@ -499,21 +499,25 @@ In Faust, the underlying audio engine sample rate and buffer size is accessed us
 
 ```C++
 // Reproduce the 'SR' definition in platform.lib 
-// SR = min(192000.0, max(1.0, fconstant(int fSampleFreq, <dummy.h>)));
+// SR = min(192000.0, max(50.0, fconstant(int fSamplingFreq, <math.h>)));
 inline Box SR()
 {
     return boxMin(boxReal(192000.0), 
-                  boxMax(boxReal(1.0), 
-                         boxFConst(SType::kSInt, "fSampleFreq", "<math.h>")));
+                  boxMax(boxReal(50.0), 
+                         boxFConst(SType::kSInt, "fSamplingFreq", "<math.h>")));
 }
 
 // Reproduce the 'BS' definition in platform.lib 
-// BS = fvariable(int count, <dummy.h>);
-inline Signal BS()
+// BS = min(16384.0, max(1.0, fvariable(int count, <math.h>)));
+inline Box BS()
 {
-    return boxFVar(SType::kSInt, "count", "<math.h>");
+    return boxMin(boxReal(16384.0), 
+                  boxMax(boxReal(1.0), 
+                         boxFVar(SType::kSInt, "count", "<math.h>")));
 }
 ```
+
+The names matter: the compiler replaces the `fSamplingFreq` constant by the sample rate given to `init`, and `count` is the parameter of the `compute` method.
 So the following DSP program:
 
 <!-- faust-run -->
@@ -543,7 +547,7 @@ And the resulting C++ class contains:
 virtual void instanceConstants(int sample_rate) 
 {
     fSampleRate = sample_rate;
-    fConst0 = std::min<float>(192000.0f, std::max<float>(1.0f, float(fSampleRate)));
+    fConst0 = std::min<float>(192000.0f, std::max<float>(50.0f, float(fSampleRate)));
 }
 ```
 
@@ -554,10 +558,10 @@ virtual void compute(int count, FAUSTFLOAT** inputs, FAUSTFLOAT** outputs)
 {
     FAUSTFLOAT* output0 = outputs[0];
     FAUSTFLOAT* output1 = outputs[1];
-    int iSlow0 = count;
+    float fSlow0 = std::min<float>(16384.0f, std::max<float>(1.0f, float(count)));
     for (int i0 = 0; (i0 < count); i0 = (i0 + 1)) {
         output0[i0] = FAUSTFLOAT(fConst0);
-        output1[i0] = FAUSTFLOAT(iSlow0);
+        output1[i0] = FAUSTFLOAT(fSlow0);
     }
 }
 ```
