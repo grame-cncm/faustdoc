@@ -929,22 +929,25 @@ process = + ~ _;
 <h4 id="accessing-the-global-context">Accessing the global context</h4>
 <p>In Faust, the underlying audio engine sample rate and buffer size is accessed using the foreign function and constant mechanism. The values can also be used in the signal language with the following helper functions: </p>
 <pre><code class="language-C++">// Reproduce the 'SR' definition in platform.lib 
-// SR = min(192000.0, max(1.0, fconstant(int fSampleFreq, &lt;dummy.h&gt;)));
+// SR = min(192000.0, max(50.0, fconstant(int fSamplingFreq, &lt;math.h&gt;)));
 inline Signal SR()
 {
     return sigMin(sigReal(192000.0), 
-           sigMax(sigReal(1.0), 
-           sigFConst(SType::kSInt, &quot;fSampleFreq&quot;, &quot;&lt;dummy.h&gt;&quot;)));
+           sigMax(sigReal(50.0), 
+           sigFConst(SType::kSInt, &quot;fSamplingFreq&quot;, &quot;&lt;math.h&gt;&quot;)));
 }
 
 // Reproduce the 'BS' definition in platform.lib 
-// BS = fvariable(int count, &lt;dummy.h&gt;);
+// BS = min(16384.0, max(1.0, fvariable(int count, &lt;math.h&gt;)));
 inline Signal BS()
 {
-    return sigFVar(SType::kSInt, &quot;count&quot;, &quot;&lt;dummy.h&gt;&quot;);
+    return sigMin(sigReal(16384.0), 
+           sigMax(sigReal(1.0), 
+           sigFVar(SType::kSInt, &quot;count&quot;, &quot;&lt;math.h&gt;&quot;)));
 }
 </code></pre>
-<p>So the following DSP program:</p>
+<p>The names matter: the compiler replaces the <code>fSamplingFreq</code> constant by the sample rate given to <code>init</code>, and <code>count</code> is the parameter of the <code>compute</code> method.
+So the following DSP program:</p>
 <!-- faust-run -->
 <div class="faust-run"><img src="exfaust7/exfaust7.svg" class="mx-auto d-block">
 <faust-editor><!--
@@ -974,7 +977,7 @@ process = ma.SR, ma.BS;
 <pre><code class="language-C++">virtual void instanceConstants(int sample_rate) 
 {
     fSampleRate = sample_rate;
-    fConst0 = std::min&lt;float&gt;(192000.0f, std::max&lt;float&gt;(1.0f, float(fSampleRate)));
+    fConst0 = std::min&lt;float&gt;(192000.0f, std::max&lt;float&gt;(50.0f, float(fSampleRate)));
 }
 </code></pre>
 <p>and:</p>
@@ -982,10 +985,10 @@ process = ma.SR, ma.BS;
 {
     FAUSTFLOAT* output0 = outputs[0];
     FAUSTFLOAT* output1 = outputs[1];
-    int iSlow0 = count;
+    float fSlow0 = std::min&lt;float&gt;(16384.0f, std::max&lt;float&gt;(1.0f, float(count)));
     for (int i0 = 0; (i0 &lt; count); i0 = (i0 + 1)) {
         output0[i0] = FAUSTFLOAT(fConst0);
-        output1[i0] = FAUSTFLOAT(iSlow0);
+        output1[i0] = FAUSTFLOAT(fSlow0);
     }
 }
 </code></pre>
