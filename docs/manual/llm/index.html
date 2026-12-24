@@ -970,10 +970,16 @@ result. Examples include:</p>
   model, writes and compiles Faust code with faustwasm, and the program appears
   as a control surface played from MIDI, the computer keyboard or a WAV loop.</li>
 <li><a href="https://gainfx.app">gAIn FX</a> by Chris Reedy is a commercial guitar
-  pedalboard for the Mac whose pedals are Faust programs: the player describes a
-  pedal, their own AI assistant writes the Faust code, and the app compiles it
-  with libfaust and LLVM, checks it for safety and runs it live. Pedals are
-  shared with their Faust source in a community inside the app.</li>
+  pedalboard for macOS where the pedals are written in Faust. The player
+  describes a pedal in plain words and their own assistant (Claude or ChatGPT,
+  over a local MCP server or with their own API key) writes the Faust code. The
+  app bundles libfaust with LLVM and compiles on the player's Mac in a separate
+  helper process. A new pedal has to pass five checks before it can make a
+  sound: it compiles, stays within its CPU share, stays stable across a sweep of
+  every control, stays under an output ceiling, and passes its own tests. It
+  then arrives switched off in a sandbox copy of the board, and the player
+  auditions it and commits it to the live board themselves. Pedals are shared
+  with their Faust source in a community inside the app.</li>
 <li><a href="https://pangea.audio">Pangea</a> by Conduit AI
   (<a href="https://github.com/conduit-ai/pangea-desktop">source</a>) is a community where
   music makers build audio plugins by describing them in plain words, audition
